@@ -5,6 +5,7 @@ import { starsFor } from '../app/progress';
 import { actionForCode, getSettings } from '../app/settings';
 import { useSettings } from '../hooks/useSettings';
 import { audio } from '../game/audio';
+import { setGameTarget } from '../app/gamepad';
 import { fullscreenSupported, toggleFullscreen } from '../app/pwa';
 import { SettingsDialog } from './Dialogs';
 import { layouts } from '../game/levels/layouts';
@@ -109,6 +110,13 @@ export default function GameView({ level, runId, character, skinId, petId, skill
     onPointerDown: (ev: React.PointerEvent) => { ev.preventDefault(); (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId); engine.current?.setControl(c, true); },
     onPointerUp: () => engine.current?.setControl(c, false), onPointerCancel: () => engine.current?.setControl(c, false), onPointerLeave: () => engine.current?.setControl(c, false),
   });
+  // controle de videogame (a leitura fica em GamepadLayer)
+  useEffect(() => setGameTarget({
+    playing: () => !!engine.current && !engine.current.paused && !resultRef.current && !settingsRef.current,
+    set: (c, v) => engine.current?.setControl(c, v),
+    pause: (v) => { if (settingsRef.current) return; if (v === undefined) toggle(); else setPause(v); },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), []);
   const name = layouts[level]?.name ?? '';
   return (
     <div className={s.game}>
