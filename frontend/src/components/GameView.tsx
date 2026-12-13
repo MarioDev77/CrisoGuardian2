@@ -9,6 +9,7 @@ import { setGameTarget } from '../app/gamepad';
 import { fullscreenSupported, toggleFullscreen } from '../app/pwa';
 import { SettingsDialog } from './Dialogs';
 import { layouts } from '../game/levels/layouts';
+import { recyclingChallengeFor, type RecyclingChallenge } from '../game/recyclingLearning';
 import s from './Screens.module.css';
 
 /** Celular em pé: os controles de toque e a visão do jogo só fazem sentido na horizontal. */
@@ -51,6 +52,8 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   const [result, setResult] = useState<{ win: boolean; r: LevelResult; stars: number; payout?: { coins: number; materials: number; discarded?: number }; settleError?: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
   const [run, setRun] = useState(0);
+  const [learning, setLearning] = useState<{ challenge: RecyclingChallenge; selected: number | null } | null>(null);
+  const learningRef = useRef(false); learningRef.current = !!learning;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const st = useSettings();
   const settingsRef = useRef(false); settingsRef.current = settingsOpen;
@@ -58,12 +61,13 @@ export default function GameView({ level, runId, character, skinId, petId, skill
 
   useEffect(() => {
     let dead = false; let eng: Engine | null = null;
-    setResult(null); setPaused(false); setSettingsOpen(false); setLoading(true); audio.duck(false);
+    setResult(null); setPaused(false); setLearning(null); setSettingsOpen(false); setLoading(true); audio.duck(false);
     Assets.get().then((a) => {
       if (dead || !canvas.current) return;
       eng = new Engine(canvas.current, a, level, {
         onWin: (r) => { const stars = starsFor(r.materials, r.totalMaterials); void onWin(level, r, stars, runId).then((payout) => setResult({ win: true, r, stars, payout })).catch(() => setResult({ win: true, r, stars, payout: { coins: 0, materials: 0 }, settleError: true })); },
         onLose: (r) => setResult({ win: false, r, stars: 0 }),
+        onLearningCheckpoint: (material) => { setLearning({ challenge: recyclingChallengeFor(material), selected: null }); setPause(true); },
         onAnnounce: (message) => {
           const region = announcements.current; if (!region) return;
           region.textContent = '';
@@ -82,7 +86,7 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   // pausa: Esc (fixo) ou a tecla "Pausar" configurada; ignorada com a janela de configurações aberta (Esc fecha a janela)
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.repeat || settingsRef.current) return;
+      if (e.repeat || settingsRef.current || learningRef.current) return;
       if (e.code === 'Escape' || actionForCode(e.code, getSettings().keys) === 'pause') toggle();
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
@@ -135,7 +139,18 @@ export default function GameView({ level, runId, character, skinId, petId, skill
         <div className={s.pad}><button aria-label="Mover à esquerda" {...hold('left')}>◀</button><button aria-label="Mover à direita" {...hold('right')}>▶</button><button aria-label="Subir escada" {...hold('up')}>▲</button><button aria-label="Descer escada" {...hold('down')}>▼</button></div>
         <div className={s.pad}><button aria-label="Ativar ataque especial" {...hold('special')}>★</button><button aria-label="Atirar" {...hold('shoot')}>●</button><button className={s.jump} aria-label="Pular" {...hold('jump')}>⤒</button></div>
       </div>
-      {paused && !result && (
+      {paused && !result && learning && (
+        <div className={s.overlay}><div className={`${s.dialog} ${s.learningDialog}`} role="dialog" aria-modal="true" aria-labelledby="learning-title">
+          <p className={s.kicker}>MISSÃO DE RECICLAGEM · SEM PERDER VIDA OU MOEDAS</p>
+          <h2 id="learning-title">Pense como guardião!</h2>
+          <p>{learning.challenge.question}</p>
+          {learning.selected === null ? learning.challenge.options.map((option, index) => <button key={option} autoFocus={index === 0} className={index ? s.secondary : undefined} onClick={() => setLearning((current) => current ? { ...current, selected: index } : current)}>{option}</button>) : <>
+            <p className={s.learningFeedback}>{learning.selected === learning.challenge.answer ? 'Mandou bem! ' : `Vamos rever juntos. A opção mais adequada é: ${learning.challenge.options[learning.challenge.answer]}. `}{learning.challenge.feedback}</p>
+            <button autoFocus onClick={() => { setLearning(null); setPause(false); }}>Continuar aventura</button>
+          </>}
+        </div></div>
+      )}
+      {paused && !result && !learning && (
         <div className={s.overlay}><div className={`${s.dialog} ${s.dlgPause}`} role="dialog" aria-modal="true" aria-labelledby="pause-title"><h2 id="pause-title">Pausado</h2>
           <button onClick={toggle} autoFocus>Continuar</button><button className={s.secondary} onClick={restart}>Reiniciar fase</button><button className={s.secondary} onClick={() => setSettingsOpen(true)}>Configurações</button>
           {fullscreenSupported() && <button className={s.secondary} onClick={() => { void toggleFullscreen(); }}>Tela cheia</button>}

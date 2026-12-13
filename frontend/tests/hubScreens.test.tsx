@@ -55,10 +55,21 @@ describe('Lobby, Loja e Reciclagem', () => {
     const economy: EconomyState = { ...freshEconomy(), materials: { plastico: 0, papel: 20, vidro: 0, metal: 0 } };
     const recycle = vi.fn(async () => ({ ok: true, message: 'Troca concluída: +30 moedas.' }));
     render(<Recycling economy={economy} unlocked={1} onRecycle={recycle} onNavigate={vi.fn()} onMap={vi.fn()}/>);
-    const paper = [...host.querySelectorAll('article')].find((article) => article.textContent?.includes('papel'))!;
+    const paper = [...host.querySelectorAll('article')].find((article) => article.querySelector('button[aria-label="Aumentar pacotes de papel"]'))!;
     await click(paper.querySelector('button[aria-label="Aumentar pacotes de papel"]')!);
     await click(button('Reciclar 2 pacote(s)'));
     expect(recycle).toHaveBeenCalledWith('papel', 2);
     expect(host.textContent).toContain('+30 moedas');
+  });
+
+  it('ensina separação sem afirmar que a coleta tem as mesmas regras em toda cidade', () => {
+    render(<Recycling economy={freshEconomy()} unlocked={1} onRecycle={vi.fn(async () => ({ ok: true, message: '' }))} onNavigate={vi.fn()} onMap={vi.fn()}/>);
+    expect(host.textContent).toContain('Cada material tem seu caminho');
+    expect(host.textContent).toContain('podem mudar de uma cidade para outra');
+    expect(host.textContent).toContain('Papel molhado ou engordurado pode ter outro destino.');
+    expect(host.textContent).toContain('confira a regra da sua região');
+    expect(host.querySelector('img[src="/assets/learning/recycling-bins.png"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="Tartaruga companheira em animação de repouso"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="Arara companheira em animação de repouso"]')).not.toBeNull();
   });
 });

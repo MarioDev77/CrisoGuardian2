@@ -48,3 +48,29 @@
 @keyframes enter{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
 @media(max-width:980px){.lowerGrid{grid-template-columns:1fr}.hero{min-height:0}}
 @media(max-width:650px){.previewFrame{width:240px;height:290px}.characterStage{min-height:290px}.characterPicker{flex-wrap:wrap}.statRow{gap:6px}.gearGrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.primaryButton{min-width:0}}
+.learningPanel{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,1.5fr);gap:20px;padding:20px;margin-bottom:17px;align-items:center}
+.rateFormula svg{flex:0 0 22px;width:22px;height:22px;fill:#ffc53f;stroke:#fff0ae;stroke-width:1.2}
+.learningBins{display:grid;justify-items:center;gap:9px;padding:12px;border-radius:16px;background:radial-gradient(ellipse at center,#17452e,#092117 75%)}
+.learningBins img{display:block;width:min(100%,205px);height:238px;object-fit:contain}
+.learningBins p{max-width:240px;margin:0;color:#b9d8c1;font-size:11px;line-height:1.5;text-align:center}
+.learningCopy h2{margin:5px 0 7px;font-size:clamp(20px,2.5vw,29px);line-height:1.12}
+.learningCopy>p{margin:0;color:#b6d3bd;font-size:12px;line-height:1.55}
+.materialLessons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:13px 0 0;padding:0;list-style:none}
+.materialLessons li{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid #28583d;border-radius:11px;background:#09251a}
+.materialLessons .materialIcon{flex-basis:33px;width:33px;height:33px;border-radius:9px}
+.materialLessons .materialIcon svg{width:20px;height:20px}
+.materialLessons li>span:last-child{display:grid;gap:2px}
+.materialLessons b{font-size:11px;text-transform:capitalize}
+.materialLessons small{color:#a7c7ae;font-size:10px;line-height:1.35}
+.learningCompanions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:12px;border-top:1px solid #ffffff18}
+.companionCard{display:flex;align-items:center;gap:12px;min-width:0;padding:7px 12px;border:1px solid #28583d;border-radius:13px;background:#09251a}
+.companionSprite{flex:0 0 120px;width:120px;height:80px;background-repeat:no-repeat;background-size:400% 400%;animation:learningIdle 1.7s steps(3,end) infinite}
+.turtleCompanion{background-image:url('/assets/learning/turtle-companion.png')}
+.macawCompanion{background-image:url('/assets/learning/macaw-companion.png')}
+.companionCard p{display:grid;gap:4px;margin:0}
+.companionCard b{color:#c5ff9b;font-size:12px}
+.companionCard span{color:#b6d3bd;font-size:11px;line-height:1.45}
+@keyframes learningIdle{from{background-position:0 0}to{background-position:100% 0}}
+@media(max-width:760px){.learningPanel{grid-template-columns:minmax(140px,.7fr) minmax(0,1.3fr);gap:12px;padding:13px}.learningBins img{height:190px}.materialLessons{grid-template-columns:1fr}.learningCompanions{gap:7px}.companionCard{padding:7px;gap:6px}.companionSprite{flex-basis:82px;width:82px;height:55px}.companionCard span{font-size:10px}}
+@media(max-width:520px){.learningPanel{grid-template-columns:1fr}.learningBins{grid-row:1;grid-template-columns:120px 1fr;align-items:center}.learningBins img{width:112px;height:136px}.learningBins p{text-align:left}.learningCopy{grid-row:2}.materialLessons{grid-template-columns:1fr 1fr}.learningCompanions{grid-row:3}.companionCard{display:grid;justify-items:center;text-align:center}.companionSprite{flex-basis:auto;width:110px;height:74px}}
+@media(prefers-reduced-motion:reduce){.companionSprite{animation:none;background-position:0 0}}

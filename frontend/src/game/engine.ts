@@ -10,10 +10,11 @@ import { moveBody, moveX, moveY, settle, sweptBox, nearestAlong, playerHurtbox, 
 import { actionForCode, DIFFICULTY, getSettings, QUALITY, subscribeSettings, type Action } from '../app/settings';
 import { ENEMIES, WASTE_VALUE, type Bin, type Boss, type Enemy, type EnemySpec, type FloatText, type Particle, type Pickup, type Player, type Rect, type Shot, type Sludge, type Body } from './entities';
 import type { CharacterId } from '../app/catalog';
+import { recyclingTipFor } from './recyclingLearning';
 
 export type Control = 'left' | 'right' | 'jump' | 'shoot' | 'special' | 'up' | 'down';
 export interface LevelResult { coins: number; score: number; materials: number; totalMaterials: number; hpLeft: number; time: number; collectibles: { id: string; type: 'coin' | 'material'; material?: string }[] }
-export interface EngineCallbacks { onWin: (r: LevelResult) => void; onLose: (r: LevelResult) => void; onAnnounce?: (message: string) => void }
+export interface EngineCallbacks { onWin: (r: LevelResult) => void; onLose: (r: LevelResult) => void; onAnnounce?: (message: string) => void; onLearningCheckpoint?: (material: string) => void }
 
 const PW = 40, PH = 92, PS = 1.32;
 /** Os quadros novos já saem normalizados (≈100 px de altura em tela); 1 = tamanho calibrado. */
@@ -46,7 +47,7 @@ export class Engine {
   private enemies: Enemy[] = []; private boss: Boss | null = null; private bossBlocked = false;
   private pickups: Pickup[] = []; private bins: Bin[] = [];
   private shots: Shot[] = []; private sludge: Sludge[] = []; private parts: Particle[] = []; private texts: FloatText[] = [];
-  private coins = 0; private score = 0; private materials = 0; private totalMaterials = 0; private sinceBin = 0; private runCollectibles: LevelResult['collectibles'] = [];
+  private coins = 0; private score = 0; private materials = 0; private totalMaterials = 0; private sinceBin = 0; private lastMaterial = ''; private learningCheckpointShown = false; private runCollectibles: LevelResult['collectibles'] = []; private taughtMaterials = new Set<string>();
   private cam = 0; private safe = { x: 0, y: 0, t: 0 };
   private specialFx = 0; private shake = 0; private hitStop = 0; private dustT = 0; private banner = { text: '', t: 0 };
   private nextId = 1; private time = 0; private fallCount = 0;
@@ -92,7 +93,7 @@ export class Engine {
     this.safe = { x: this.p.x, y: this.p.y, t: 0 };
     this.anim.reset(); this.interactT = 0; this.collectT = 0; this.petCollectT = 0; this.shotPending = false;
     this.fallCount = 0; this.enemies = []; this.pickups = []; this.bins = []; this.shots = []; this.sludge = []; this.parts = []; this.texts = [];
-    this.coins = 0; this.score = 0; this.materials = 0; this.runCollectibles = []; this.sinceBin = 0; this.time = 0; this.ended = false; this.boss = null; this.win = null; this.introT = getSettings().introAnim ? 0 : 99; this.portalSpin = 0;
+    this.coins = 0; this.score = 0; this.materials = 0; this.runCollectibles = []; this.sinceBin = 0; this.lastMaterial = ''; this.learningCheckpointShown = false; this.taughtMaterials = new Set(); this.time = 0; this.ended = false; this.boss = null; this.win = null; this.introT = getSettings().introAnim ? 0 : 99; this.portalSpin = 0;
     for (const s of w.walkers) {
       const sp = ENEMIES[s.type];
       // nasce dentro da faixa de patrulha e nunca dentro de caixa (se sobrepor, empurra para o lado livre mais próximo)
@@ -448,7 +449,7 @@ export class Engine {
       if (k.taken || !overlap(p, { x: k.x - 6 - magnet, y: k.y - 6 - magnet, w: k.w + 12 + magnet * 2, h: k.h + 12 + magnet * 2 })) continue;
       k.taken = true; this.collectT = 0.45; this.petCollectT = 0.6; const cx = k.x + k.w / 2, cy = k.y + k.h / 2;
       if (k.type === 'coin') { this.runCollectibles.push({ id: k.spawnKey ?? `coin:${k.id}`, type: 'coin' }); audio.sfx('coin'); this.spawnParts(k.x + k.w / 2, k.y + k.h / 2, '#ffe35b', 6, 150); this.coins++; this.cb.onAnnounce?.(`Moeda coletada. Total: ${this.coins}.`); this.score += 10; this.spawnParts(cx, cy, '#ffd84a', 4, 120); }
-      else if (k.type === 'waste') { this.runCollectibles.push({ id: k.spawnKey ?? `material:${k.id}`, type: 'material', material: k.value }); audio.sfx('waste'); this.spawnParts(k.x + k.w / 2, k.y + k.h / 2, '#7dff9a', 6, 150); this.materials++; this.sinceBin++; this.cb.onAnnounce?.(`Resíduo recolhido. ${this.materials} de ${this.totalMaterials}.`); const v = WASTE_VALUE[k.value as keyof typeof WASTE_VALUE] ?? 50; this.score += v; this.float(cx, cy - 10, '+' + v, '#9dffb0'); this.spawnParts(cx, cy, '#9dffb0', 6, 150); }
+      else if (k.type === 'waste') { this.runCollectibles.push({ id: k.spawnKey ?? `material:${k.id}`, type: 'material', material: k.value }); audio.sfx('waste'); this.spawnParts(k.x + k.w / 2, k.y + k.h / 2, '#7dff9a', 6, 150); this.materials++; this.sinceBin++; this.lastMaterial = k.value; if (!this.taughtMaterials.has(k.value)) { this.taughtMaterials.add(k.value); const tip = recyclingTipFor(k.value); this.say(tip, 3); this.cb.onAnnounce?.(`${tip} ${this.materials} de ${this.totalMaterials} resíduos recuperados.`); } else this.cb.onAnnounce?.(`Resíduo recolhido. ${this.materials} de ${this.totalMaterials}.`); const v = WASTE_VALUE[k.value as keyof typeof WASTE_VALUE] ?? 50; this.score += v; this.float(cx, cy - 10, '+' + v, '#9dffb0'); this.spawnParts(cx, cy, '#9dffb0', 6, 150); }
       else {
         this.score += 100; audio.sfx('power');
         if (k.value === 'escudo') { p.shield = 7; this.say('ESCUDO ATIVO!', 1.2); }
@@ -462,7 +463,13 @@ export class Engine {
       b.used = true; b.pulse = 0.8; this.interactT = INTERACT_TIME; audio.sfx('bin'); this.safe = { x: b.x + b.w / 2, y: b.y + b.h - PH, t: 0 };
       const bonus = this.sinceBin * 25; this.score += bonus + 50; this.sinceBin = 0;
       if (p.hp < p.maxHp) p.hp++;
-      this.cb.onAnnounce?.(`Checkpoint ativado. Vida ${p.hp} de ${p.maxHp}; resíduos reciclados: ${this.materials} de ${this.totalMaterials}.`);
+      this.say('Ponto de coleta: confira as regras locais.', 2.8);
+      this.cb.onAnnounce?.(`Ponto de coleta ativado. Vida ${p.hp} de ${p.maxHp}; resíduos recuperados: ${this.materials} de ${this.totalMaterials}.`);
+      // Apenas cinco fases espaçadas apresentam uma prática rápida, quando o jogador já recolheu algo.
+      if ([0, 3, 7, 11, 15].includes(this.levelIndex) && !this.learningCheckpointShown && this.lastMaterial) {
+        this.learningCheckpointShown = true;
+        this.cb.onLearningCheckpoint?.(this.lastMaterial);
+      }
       this.float(b.x + b.w / 2, b.y - 10, bonus ? `♻ RECICLADO +${bonus + 50}` : '♻ CHECKPOINT', '#9dffb0'); this.spawnParts(b.x + b.w / 2, b.y + 20, '#7dff9a', 14, 220);
     }
   }

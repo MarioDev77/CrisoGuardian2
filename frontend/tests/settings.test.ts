@@ -104,7 +104,7 @@ describe('o motor obedece às configurações', () => {
 
 // ---------------------------------------------------------------- áudio
 describe('áudio', () => {
-  it('sem AudioContext (como nos testes) tudo é seguro', () => { expect(() => { audio.unlock(); audio.sfx('jump'); audio.setTrack(3); audio.duck(true); }).not.toThrow(); });
+  it('sem AudioContext (como nos testes) tudo é seguro', () => { vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined); expect(() => { audio.unlock(); audio.sfx('jump'); audio.setTrack(3); audio.duck(true); }).not.toThrow(); });
   it('com AudioContext: efeitos tocam, e mudo / volume zero silenciam', () => {
     const made: string[] = [];
     const node = () => new Proxy({ connect() { /* */ }, start() { /* */ }, stop() { /* */ }, frequency: param(), gain: param(), Q: param() } as Record<string, unknown>, { set: (t, k, v) => { (t as Record<string, unknown>)[k as string] = v; return true; } });

@@ -7,13 +7,13 @@ import type { Assets } from '../src/game/assets';
 
 class FakeAssets { scenes = new Map(); tiles = new Map(); meta = {}; crisoman = null; size() { return { w: 48, h: 40 }; } src() { return null; } has() { return true; } draw() { /* */ } region() { /* */ } }
 interface P { x: number; y: number; w: number; h: number; vx: number; vy: number; hp: number; maxHp: number; inv: number; hurtT: number; dieT: number; onGround: boolean; coyote: number; jumpBuf: number; facing: 1 | -1; shootT: number }
-interface E { playerFrame(): { name: string; state: string }; update(dt: number): void; setControl(c: Control, v: boolean): void; restart(): void; hurtPlayer(x: number): void; p: P; enemies: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; vx: number; dying: number }[]; boss: unknown; shots: unknown[]; anim: { state: string }; world: { surfaces: { x: number; w: number; top: number; solid: boolean }[]; width: number } }
+interface E { playerFrame(): { name: string; state: string }; update(dt: number): void; updatePickups(): void; setControl(c: Control, v: boolean): void; restart(): void; hurtPlayer(x: number): void; p: P; enemies: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; vx: number; dying: number }[]; pickups: { id: number; type: 'waste'; sprite: string; value: string; x: number; y: number; w: number; h: number; taken: boolean; phase: number }[]; bins: { id: number; sprite: string; x: number; y: number; w: number; h: number; used: boolean; pulse: number }[]; boss: unknown; shots: unknown[]; anim: { state: string }; world: { surfaces: { x: number; w: number; top: number; solid: boolean }[]; width: number } }
 
-function make(level = 0): E {
+function make(level = 0, callbacks: { onWin: () => void; onLose: () => void; onLearningCheckpoint?: (material: string) => void } = { onWin: () => { /* */ }, onLose: () => { /* */ } }): E {
   const canvas = document.createElement('canvas');
   (canvas as unknown as { getContext: () => unknown }).getContext = () => new Proxy({}, { get: () => () => ({ addColorStop() { /* */ } }), set: () => true });
   vi.stubGlobal('ResizeObserver', class { observe() { /* */ } disconnect() { /* */ } });
-  const e = new Engine(canvas, new FakeAssets() as unknown as Assets, level, { onWin: () => { /* */ }, onLose: () => { /* */ } }) as unknown as E;
+  const e = new Engine(canvas, new FakeAssets() as unknown as Assets, level, callbacks) as unknown as E;
   e.enemies = []; e.boss = null; e.p.hp = e.p.maxHp = 99;
   return e;
 }
@@ -87,6 +87,23 @@ describe('dano, ataque e reinício', () => {
   it('limites do mapa: não sai pelas bordas nem em alta velocidade', () => {
     const e = make(); e.p.x = 5; e.p.vx = -5000; run(e, 0.3); expect(e.p.x).toBeGreaterThanOrEqual(0);
     e.p.x = e.world.width - e.p.w - 5; e.p.vx = 5000; run(e, 0.3); expect(e.p.x + e.p.w).toBeLessThanOrEqual(e.world.width + 0.01);
+  });
+});
+
+describe('aprendizado nos pontos de coleta', () => {
+  it('abre uma missão prática uma única vez em fases escolhidas após recolher material', () => {
+    const onLearningCheckpoint = vi.fn(); const e = make(0, { onWin: () => { /* */ }, onLose: () => { /* */ }, onLearningCheckpoint });
+    e.pickups.push({ id: 8001, type: 'waste', sprite: 'it_plastico', value: 'plastico', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, taken: false, phase: 0 });
+    e.bins.push({ id: 8002, sprite: 'bin', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, used: false, pulse: 0 });
+    e.updatePickups(); e.updatePickups();
+    expect(onLearningCheckpoint).toHaveBeenCalledOnce(); expect(onLearningCheckpoint).toHaveBeenCalledWith('plastico');
+  });
+
+  it('não interrompe fases fora dos marcos educativos', () => {
+    const onLearningCheckpoint = vi.fn(); const e = make(1, { onWin: () => { /* */ }, onLose: () => { /* */ }, onLearningCheckpoint });
+    e.pickups.push({ id: 8101, type: 'waste', sprite: 'it_plastico', value: 'plastico', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, taken: false, phase: 0 });
+    e.bins.push({ id: 8102, sprite: 'bin', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, used: false, pulse: 0 });
+    e.updatePickups(); expect(onLearningCheckpoint).not.toHaveBeenCalled();
   });
 });
 
