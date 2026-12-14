@@ -819,7 +819,7 @@ export class Engine {
     const ctx = this.ctx; const cw = this.canvas.width, ch = this.canvas.height; const w = this.world; const a = this.assets;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#04120c'; ctx.fillRect(0, 0, cw, ch);
     const VIEW_W = this.vw; const k = Math.min(cw / VIEW_W, ch / VIEW_H); const ox = Math.round((cw - VIEW_W * k) / 2), oy = Math.round((ch - VIEW_H * k) / 2);
-    ctx.setTransform(k, 0, 0, k, ox, oy); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = getSettings().quality === 'low' ? 'low' : 'high';
+    ctx.setTransform(k, 0, 0, k, ox, oy); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; // por quadro: bilinear; as artes grandes já são reduzidas em alta qualidade uma única vez
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VIEW_W, VIEW_H); ctx.clip();
     const sh = this.shake > 0 && getSettings().screenShake ? (Math.random() - 0.5) * 12 * Math.min(1, this.shake * 3) : 0;
     ctx.translate(sh, sh * 0.6);

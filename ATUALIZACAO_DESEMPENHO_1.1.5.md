@@ -25,3 +25,7 @@ Servem para comparar antes e depois; não são o FPS do seu PC.
 
 ## Ainda pode pesar
 Filtros de brilho/cor do chefe (fases 2 e 3 da luta) e dos inimigos atingidos.
+
+## 1.1.6.0
+- Sprites desenhados com suavização bilinear por quadro (na fase 15, em 150%, cerca de 26 ms para 15 ms no Chromium sem placa de vídeo).
+- Nova página /diagnostico.html: mede o FPS do PC, a resolução e a placa de vídeo usada.

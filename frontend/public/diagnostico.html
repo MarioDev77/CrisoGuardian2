@@ -1,0 +1,18 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnóstico de FPS</title>
+<style>body{margin:0;background:#06170f;color:#d8ffd0;font:16px system-ui}main{position:relative;z-index:1;margin:24px auto;max-width:640px;background:#02150cee;padding:20px;border-radius:12px}canvas{position:fixed;inset:0;width:100%;height:100%}pre{white-space:pre-wrap;font-size:15px}</style></head>
+<body><canvas id="c"></canvas><main><h1>Diagnóstico de FPS</h1><p>Deixe esta janela visível por 10 segundos, sem mexer.</p><pre id="o">Medindo…</pre></main>
+<script>
+const o=document.getElementById('o'),c=document.getElementById('c'),g=c.getContext('2d',{alpha:false});
+const dpr=Math.min(devicePixelRatio||1,2);c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr);
+const art=document.createElement('canvas');art.width=c.width;art.height=c.height;const a=art.getContext('2d');
+for(let i=0;i<60;i++){a.fillStyle='hsla('+(i*37)+',50%,35%,.5)';a.fillRect((i*131)%c.width,(i*71)%c.height,200,140)}
+function run(draw,ms){return new Promise(res=>{let t0=0,last=0,n=0,worst=0;function f(t){if(!t0){t0=last=t}else{n++;worst=Math.max(worst,t-last);last=t}draw(n);if(t-t0<ms)requestAnimationFrame(f);else res({fps:Math.round(n*1000/(t-t0)),worst:Math.round(worst)})}requestAnimationFrame(f)})}
+function gpu(){try{const gl=document.createElement('canvas').getContext('webgl');const d=gl.getExtension('WEBGL_debug_renderer_info');return gl.getParameter(d?d.UNMASKED_RENDERER_WEBGL:gl.RENDERER)}catch(e){return 'indisponível (aceleração pode estar desligada)'}}
+(async()=>{
+ const empty=await run(()=>{},3000);
+ const layers=await run(n=>{for(let l=0;l<5;l++)g.drawImage(art,-((n*(l+1))%40),0)},4000);
+ const soft=/swiftshader|software|basic render|llvmpipe|indisponível/i.test(gpu());
+ const v=soft?'O navegador está sem aceleração da placa de vídeo. Ligue a aceleração de hardware no Chrome e reinicie.':empty.fps<55?'Mesmo sem desenhar nada o navegador não chega a 60. O limite vem da tela, do Windows (energia) ou do navegador, não do jogo.':layers.fps<55?'A placa não sustenta camadas em tela cheia nesta resolução. Falta reduzir a resolução do jogo.':'O PC aguenta 60. Se o jogo ainda cair, o problema está no código do jogo.';
+ o.textContent='Sem desenhar: '+empty.fps+' FPS (pior '+empty.worst+' ms)\nCom 5 camadas: '+layers.fps+' FPS (pior '+layers.worst+' ms)\nResolução: '+c.width+'×'+c.height+' · escala '+devicePixelRatio+'\nVídeo: '+gpu()+'\n\n'+v;
+})();
+</script></body></html>
