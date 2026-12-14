@@ -129,7 +129,12 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   }), []);
   const name = layouts[level]?.name ?? '';
   const mission = recyclingMissionFor(level);
-  const missionBinIndex = ({ plastico: 0, papel: 1, metal: 2, vidro: 3 } as const)[mission.material as 'plastico' | 'papel' | 'metal' | 'vidro'] ?? 0;
+  const mainBinMaterials = [
+    ['papel', 'Papel e papelão', 'Limpos e secos'],
+    ['plastico', 'Plástico', 'Confira o tipo aceito na coleta local'],
+    ['metal', 'Metais', 'Aço e alumínio'],
+    ['vidro', 'Vidro inteiro', 'Nunca toque em cacos'],
+  ] as const;
   return (
     <div className={s.game}>
       <canvas ref={canvas} className={s.canvas} role="img" aria-label={`Jogo CrisoGuardian: fase ${level + 1}, ${name}. Use os controles do teclado ou os botões de toque. Abra as configurações para consultar os comandos.`} />
@@ -139,20 +144,19 @@ export default function GameView({ level, runId, character, skinId, petId, skill
           {sortTutorialStep === 'bins' ? <>
             <p className={s.kicker}>GUIA RÁPIDO · FASE {level + 1}</p>
             <h2 id="sort-tutorial-title">Cada material tem seu coletor</h2>
-            <img className={s.binAtlasTutorial} src="/assets/learning/recycling-bin-colors.png" alt="Coletores: vermelho para plástico, azul para papel e papelão, amarelo para metal e verde para vidro" />
             <ul className={s.binColorGuide}>
-              <li><b className={s.redBin}>Vermelha</b><span>Plásticos</span></li>
-              <li><b className={s.blueBin}>Azul</b><span>Papel e papelão limpos e secos</span></li>
-              <li><b className={s.yellowBin}>Amarela</b><span>Metais, como aço e alumínio</span></li>
-              <li><b className={s.greenBin}>Verde</b><span>Vidro inteiro; nunca toque em cacos</span></li>
-              <li><b className={s.electronicBin}>Eletrônicos</b><span>Leve a um ponto de recebimento com um adulto</span></li>
+              {mainBinMaterials.map(([material, label, tip]) => <li key={material}>
+                <img src={`/assets/learning/recycling-bins/${material}.png`} alt="" />
+                <span><b>{label}</b><small>{tip}</small></span>
+              </li>)}
             </ul>
+            <p className={s.learningFeedback}>Baterias e eletrônicos precisam de pontos de recebimento específicos. Leve-os com um adulto.</p>
             <p className={s.learningFeedback}>As cores e o que cada coleta aceita podem variar na sua região. Confira as regras locais com um adulto.</p>
             <button autoFocus onClick={() => setSortTutorialStep('mission')}>Ver missão da fase</button>
           </> : <>
             <p className={s.kicker}>MISSÃO DE RECICLAGEM · FASE {level + 1}</p>
             <h2 id="sort-tutorial-title">Missão: {mission.name}</h2>
-            <div className={s.binTutorial} role="img" aria-label={`Coletor da missão: ${MATERIAL_LABELS[mission.material]}`} style={{ backgroundImage: 'url(/assets/learning/recycling-bin-colors.png)', backgroundPosition: `${missionBinIndex * 100 / 3}% center` }} />
+            <img className={s.binTutorial} src={`/assets/learning/recycling-bins/${mission.material}.png`} alt={`Coletor da missão: ${MATERIAL_LABELS[mission.material]}`} />
             <p>{mission.lesson}</p>
             <p><strong>O que pode virar:</strong> {mission.canBecome}</p>
             {mission.safety && <p className={s.learningFeedback}>{mission.safety}</p>}

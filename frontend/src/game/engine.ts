@@ -118,7 +118,9 @@ export class Engine {
     for (const [index, c] of w.waste.entries()) { const spawnKey = `material:${this.levelIndex}:${index}:${c.type}`; this.missionWasteRequired.add(spawnKey); this.pickups.push({ id: this.nextId++, type: 'waste', sprite: 'it_' + c.type, value: c.type, x: c.x - 18, y: c.y - 18, w: 36, h: 36, taken: false, phase: Math.random() * 6, spawnKey }); this.totalMaterials++; }
     for (const c of w.powers) this.pickups.push({ id: this.nextId++, type: 'power', sprite: 'it_' + c.type, value: c.type, x: c.x - 20, y: c.y - 20, w: 40, h: 40, taken: false, phase: Math.random() * 6 });
     for (const b of w.bins) {
-      const sprite = this.assets.has(`recycle-bin-${this.recyclingGoal}`) ? `recycle-bin-${this.recyclingGoal}` : w.layout.bin;
+      // Use only the supplied material-specific bins. Never fall back to the old phase bin art.
+      const sprite = `recycle-bin-${this.recyclingGoal}`;
+      if (!this.assets.has(sprite)) continue;
       const sz = this.assets.size(sprite); const sc = w.scale * 0.95;
       this.bins.push({ id: this.nextId++, sprite, x: b.x - sz.w * sc / 2, y: b.y - sz.h * sc, w: sz.w * sc, h: sz.h * sc, used: false, inside: false, pulse: 0 });
     }

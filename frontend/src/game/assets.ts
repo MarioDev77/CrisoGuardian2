@@ -185,8 +185,6 @@ export class Assets {
   customIslandBackgrounds = new Map<number, HTMLImageElement>();
   /** Coletores com pictograma, gerados como sprites PNG com transparência. */
   recyclingBins = new Map<string, HTMLImageElement>();
-  /** Atlas RGBA gerado no ChatGPT: vermelho/plástico, azul/papel, amarelo/metal e verde/vidro. */
-  recyclingBinColors: HTMLImageElement | null = null;
   /** Atlas PNG RGBA de 16 resíduos, gerado no ChatGPT e fatiado diretamente no drawImage. */
   recyclingWasteAtlas: HTMLImageElement | null = null;
   /** Tira PNG RGBA em quatro poses para o saco azul disparado pelos chefes. */
@@ -262,38 +260,24 @@ export class Assets {
     for (const names of this.actorCycles.values()) names.sort((a,b) => actorMeta.frames[a]!.index - actorMeta.frames[b]!.index);
     this.meta = meta;
     const binMaterials = ['papel','plastico','metal','vidro','fruta','restos','folhas','bateria','eletronico','tinta'];
-    // Os sprites individuais completos são a fonte principal para todas as missões.
-    // A atlas de quatro cores é apenas compatibilidade para projetos sem os arquivos novos.
+    // Os sprites individuais fornecidos são a única arte de lixeira usada nas fases.
     await Promise.all(binMaterials.map(async (material) => {
       try {
         const img = await loadImage(`/assets/learning/recycling-bins/${material}.png`);
         const name = `recycle-bin-${material}`;
         this.tiles.set(name, img); this.fit.set(name, 40 / img.width); this.recyclingBins.set(material, img);
-      } catch { /* a atlas legada fornece um fallback para quatro materiais */ }
+      } catch { /* o engine não desenha lixeiras antigas se um sprite individual falhar */ }
     }));
-    try {
-      const atlas = await loadImage('/assets/learning/recycling-bin-colors.png');
-      this.recyclingBinColors = atlas;
-      const colorIndex: Record<string, number> = { plastico: 0, papel: 1, metal: 2, vidro: 3 };
-      for (const [material, index] of Object.entries(colorIndex)) {
-        if (this.recyclingBins.has(material)) continue;
-        const frameW = Math.floor(atlas.width / 4), c = document.createElement('canvas');
-        c.width = frameW; c.height = atlas.height;
-        const ctx = c.getContext('2d');
-        if (!ctx) continue;
-        ctx.drawImage(atlas, index * frameW, 0, frameW, atlas.height, 0, 0, frameW, atlas.height);
-        const img = c as unknown as HTMLImageElement, name = `recycle-bin-${material}`;
-        this.tiles.set(name, img); this.fit.set(name, 40 / img.width); this.recyclingBins.set(material, img);
-      }
-    } catch { /* sem atlas: as fases seguem com os sprites que carregaram */ }
     // catálogo de sprites por fase (terreno modular, caixas, lixeiras, decoração): public/assets/phases/catalog.json
     const catalog = await fetch('/assets/phases/catalog.json').then((r) => r.json() as Promise<CatalogEntry[]>).catch(() => [] as CatalogEntry[]);
-    await Promise.all(catalog.map(async (e) => {
+    // Legacy phase-bin entries are not loaded: gameplay bins come only from the individual
+    // supplied sprites under learning/recycling-bins/<material>.png.
+    await Promise.all(catalog.filter((e) => e.role !== 'bin' && e.role !== 'recycling-bin').map(async (e) => {
       try { let img = await loadImage(e.src);
         // PNGs das fases 9–16 vêm exportados em 2×: reduz ao tamanho lógico do catálogo (e.w × e.h), senão o motor desenharia tudo dobrado
         if (e.w > 0 && e.h > 0 && img.width >= e.w * 1.5) { const c = document.createElement('canvas'); c.width = e.w; c.height = e.h; const g = c.getContext('2d'); if (g) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, e.w, e.h); img = c as unknown as HTMLImageElement; } }
         this.tiles.set(e.name, img); if (e.lip !== undefined) this.lips.set(e.name, e.lip);
-        if ((e.role === 'ground' || e.role === 'ledge') && e.lip !== undefined) { const m = solidTopFraction(img); if (m !== null && m > e.lip) this.lips.set(e.name, Math.min(0.35, m)); } if (e.role === 'recycling-bin' && e.hitbox && e.w > e.hitbox.w * 1.5) this.fit.set(e.name, e.hitbox.w / e.w); }
+        if ((e.role === 'ground' || e.role === 'ledge') && e.lip !== undefined) { const m = solidTopFraction(img); if (m !== null && m > e.lip) this.lips.set(e.name, Math.min(0.35, m)); } }
       catch { /* sprite ausente: o jogo segue sem ele */ }
     }));
     try {

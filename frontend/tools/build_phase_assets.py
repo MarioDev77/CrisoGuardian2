@@ -32,12 +32,12 @@ PHASES = [
 M = {
  1: dict(
   terrain=dict(ground=('platform_long', None), ledge=('platform_medium', None), bridge=('ladder', None), block=('wooden_bridge', None), wall=('stone_wall', 1)),
-  props=dict(crate=('barrel', None), barrel=('metal_pipe', None), ladder=('crate', None), pipe=('stone_wall', 0), bin=('recycle_bin', None)),
+  props=dict(crate=('barrel', None), barrel=('metal_pipe', None), ladder=('crate', None), pipe=('stone_wall', 0)),
   collectibles=dict(coin=('leaf_coin', None), shield=('banana', 0), paper=('paper_scrap', 0), bottle=('paper_scrap', 1), banana=('water_bottle', None)),
   enemies=dict(rat=('forest_mouse', 1))),
  2: dict(
   terrain=dict(ground=('river_platform_long', None), ledge=('river_platform_medium', None), bridge=('barrel', None), block=('river_bridge', None)),
-  props=dict(barrel=('blue_drum', None), rock=('ladder', 0), pipe=('recycle_bin', 0), bin=('recycle_bin', 1)),
+  props=dict(barrel=('blue_drum', None), rock=('ladder', 0)),
   collectibles=dict(bag=('trash_bag', None), bottle=('trash_paper', None), paper=('fish_enemy', 0)),
   enemies=dict(fish=('fish_enemy', 1))),
  3: dict(
@@ -52,12 +52,12 @@ M = {
   enemies=dict(yeti=('yeti_enemy', None))),
  5: dict(
   terrain=dict(ground=('sand_platform_small', None), ledge=('sand_platform_small', None), bridge=('palm_tree', None), block=('star_block', None), wall=('stone_wall', 1)),
-  props=dict(crate=('barrel', None), palm=('crate', None), bin=('recycle_bin', None), ring=('crab_enemy', 1)),
+  props=dict(crate=('barrel', None), palm=('crate', None), ring=('crab_enemy', 1)),
   collectibles=dict(coin=('leaf_coin', None), fishbone=('bottle', None), bottle=('shell', 1)),
   enemies=dict(crab=('crab_enemy', 0))),
  6: dict(
   terrain=dict(ground=('desert_platform_small', None), ledge=('desert_platform_small', None), bridge=('ladder', None), block=('cactus', None), wall=('sandstone_wall', None)),
-  props=dict(crate=('barrel', None), ladder=('crate', None), cactus=('desert_bridge', None), bin=('red_bin', None)),
+  props=dict(crate=('barrel', None), ladder=('crate', None), cactus=('desert_bridge', None)),
   collectibles=dict(coin=('leaf_coin', None), paper=('paper', None)),
   enemies=dict(lizard=('lizard_enemy', None))),
  7: dict(
@@ -74,14 +74,13 @@ M = {
 
 # Peças que o pacote não trouxe utilizáveis: reaproveita as do projeto (mesma fase) e sinaliza no catálogo.
 FALLBACK = {
- 'p01': {}, 'p02': {'coin': 'f02_coin'}, 'p03': {'bin': 'f03_bin'}, 'p04': {'bin': 'f04_bin2'},
- 'p05': {}, 'p06': {}, 'p07': {'coin': 'f07_coin', 'bin': 'f07_bin'}, 'p08': {'coin': 'f08_coin', 'bin': 'f08_bin'},
+ 'p01': {}, 'p02': {'coin': 'f02_coin'}, 'p03': {}, 'p04': {},
+ 'p05': {}, 'p06': {}, 'p07': {'coin': 'f07_coin'}, 'p08': {'coin': 'f08_coin'},
 }
 
 
 # Recortes do pacote que vieram quebrados e foram trocados por um PNG limpo guardado em tools/sources/.
-# p02_bin: 'recycle_bin.png #1' era um barril azul fatiado, não uma lixeira.
-OVERRIDE_SRC = {('p02', 'bin'): 'tools/sources/p02_bin_source.png'}
+OVERRIDE_SRC = {}
 
 
 def load(phase_dir, name):

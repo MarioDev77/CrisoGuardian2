@@ -186,7 +186,8 @@ export function buildWorld(index: number, assets: Assets): World {
   for (let k = 1; k < layout.screens - 1; k++) {
     const inScreen = grounds.filter((g) => g.x < (k + 1) * screenW && g.x + g.w > k * screenW);
     const goalBin = `recycle-bin-${recyclingGoalFor(index)}`;
-    const logicalBin = assets.size(goalBin).w ? assets.size(goalBin) : assets.size(layout.bin);
+    // Layout bin keys are also the supplied mission sprites; old phase-bin art is never used for sizing.
+    const logicalBin = assets.size(goalBin).w ? assets.size(goalBin) : { w: 40, h: 48 };
     const half = Math.max(36, logicalBin.w * s * 0.95 / 2 + 12);
     const clearance = Math.max(150, logicalBin.h * s * 1.8);
     const want = k * screenW + screenW * 0.5;

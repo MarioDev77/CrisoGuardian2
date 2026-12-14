@@ -54,6 +54,8 @@ describe('layouts', () => {
       const e = makeEngine(index, { won: false, lost: false });
       expect(e.bins.length, `fase ${index + 1}`).toBeGreaterThan(0);
       expect(e.bins.every((bin) => bin.sprite === `recycle-bin-${recyclingGoalFor(index)}`), `fase ${index + 1}`).toBe(true);
+      expect(layouts[index]!.bin, `fase ${index + 1} layout bin`).toBe(`recycle-bin-${recyclingGoalFor(index)}`);
+      expect(layouts[index]!.bin, `fase ${index + 1} must not reference legacy bin art`).not.toMatch(/^p\d+_bin$/);
     });
   });
   it('fase 11 has small, jumpable ground gaps and stepped player platforms', () => {

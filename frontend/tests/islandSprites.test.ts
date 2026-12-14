@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { layouts } from '../src/game/levels/layouts';
+import { recyclingGoalFor } from '../src/game/recyclingGoals';
 
 const PUB = join(process.cwd(), 'public');
 const BIOMES = ['manguezal', 'geleira', 'vulcao', 'fabrica', 'copas', 'oceano', 'cidade', 'guardiao'];
@@ -8,12 +10,6 @@ const BIOMES = ['manguezal', 'geleira', 'vulcao', 'fabrica', 'copas', 'oceano', 
 const png = (f: string) => { const b = readFileSync(f); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), colorType: b[25]! }; };
 
 describe('sprites exclusivos das fases 9–16', () => {
-  it.each(BIOMES)('%s: lixeira existe, em PNG RGBA', (b) => {
-    for (const f of ['bin.png']) {
-      const p = join(PUB, 'assets/islands', b, f); expect(existsSync(p), p).toBe(true);
-      expect(png(p).colorType, `${b}/${f} sem alfa`).toBe(6);
-    }
-  });
   // AUSENTE neste pacote: portal_custom.png de cada bioma (o motor cai no portal padrão). Reative quando a arte voltar.
   it.skip.each(BIOMES)('%s: portal exclusivo existe, em PNG RGBA', (b) => {
     const p = join(PUB, 'assets/islands', b, 'portal_custom.png'); expect(existsSync(p), p).toBe(true); expect(png(p).colorType).toBe(6);
@@ -31,13 +27,16 @@ describe('sprites exclusivos das fases 9–16', () => {
     expect(custom.every((e) => png(join(PUB, e.src)).colorType === 6), 'recorte sem alfa').toBe(true);
     expect(existsSync(join(PUB, 'assets/islands/vulcao/background_custom_v2.jpeg'))).toBe(true);
   });
-  it('catálogo: lixeiras 9–16 apontam para arquivos existentes e têm PNG em escala inteira do tamanho lógico (1× ou 2×; o motor reduz 2× ao carregar)', () => {
+  it('todas as 16 fases usam as lixeiras individuais fornecidas e não catalogam sprites antigos', () => {
     const cat = JSON.parse(readFileSync(join(PUB, 'assets/phases/catalog.json'), 'utf8')) as { name: string; src: string; w: number; h: number; role: string; hitbox?: { w: number; h: number } }[];
-    for (let n = 9; n <= 16; n++) {
-      const e = cat.find((c) => c.name === `p${String(n).padStart(2, '0')}_bin`)!; expect(e, `p${n}_bin`).toBeTruthy();
-      expect(existsSync(join(PUB, e.src))).toBe(true); expect(e.role).toBe('recycling-bin');
-      const { w, h } = png(join(PUB, e.src)); const k = w / e.w; expect(Number.isInteger(k) && k >= 1, `${e.name} escala ${k}`).toBe(true); expect(h).toBe(e.h * k); expect(e.w).toBeLessThanOrEqual(64);
-    }
+    expect(cat.some((entry) => entry.role === 'bin' || entry.role === 'recycling-bin')).toBe(false);
+    layouts.forEach((layout, index) => {
+      const material = recyclingGoalFor(index);
+      expect(layout.bin, `fase ${index + 1}`).toBe(`recycle-bin-${material}`);
+      const file = join(PUB, 'assets/learning/recycling-bins', `${material}.png`);
+      expect(existsSync(file), `fase ${index + 1}: ${file}`).toBe(true);
+      expect(png(file).colorType, `fase ${index + 1}: sprite sem alfa`).toBe(6);
+    });
   });
   it('todo asset do catálogo de fases existe e não está corrompido (PNG ou SVG válido)', () => {
     const cat = JSON.parse(readFileSync(join(PUB, 'assets/phases/catalog.json'), 'utf8')) as { name: string; src: string }[];

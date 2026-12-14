@@ -68,7 +68,8 @@ describe('Lobby, Loja e Reciclagem', () => {
     expect(host.textContent).toContain('podem mudar de uma cidade para outra');
     expect(host.textContent).toContain('Papel molhado ou engordurado pode ter outro destino.');
     expect(host.textContent).toContain('confira a regra da sua região');
-    expect(host.querySelector('img[src="/assets/learning/recycling-bins.png"]')).not.toBeNull();
+    expect(host.querySelectorAll('img[src^="/assets/learning/recycling-bins/"]')).toHaveLength(4);
+    expect(host.querySelector('img[src="/assets/learning/recycling-bins/plastico.png"]')).not.toBeNull();
     expect(host.querySelector('[aria-label="Tartaruga companheira em animação de repouso"]')).not.toBeNull();
     expect(host.querySelector('[aria-label="Arara companheira em animação de repouso"]')).not.toBeNull();
   });

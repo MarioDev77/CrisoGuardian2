@@ -38,7 +38,12 @@ export default function Recycling({ economy, unlocked, onRecycle, onNavigate, on
     </div>
     <section className={`${s.panel} ${s.learningPanel}`} aria-labelledby="recycling-learning-title">
       <div className={s.learningBins}>
-        <img src="/assets/learning/recycling-bins.png" alt="Quatro coletores ilustrados com símbolos de reciclagem, embalagens, papel e resíduos orgânicos" />
+        <div className={s.learningBinIcons} aria-label="Coletores por material">
+          {(['papel', 'plastico', 'metal', 'vidro'] as const).map((material) => <figure key={material}>
+            <img src={`/assets/learning/recycling-bins/${material}.png`} alt="" />
+            <figcaption>{{ papel: 'Papel', plastico: 'Plástico', metal: 'Metal', vidro: 'Vidro' }[material]}</figcaption>
+          </figure>)}
+        </div>
         <p>As cores e os materiais aceitos podem mudar de uma cidade para outra. Siga as orientações da coleta local.</p>
       </div>
       <div className={s.learningCopy}>

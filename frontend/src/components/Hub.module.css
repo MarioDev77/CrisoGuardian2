@@ -51,7 +51,10 @@
 .learningPanel{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,1.5fr);gap:20px;padding:20px;margin-bottom:17px;align-items:center}
 .rateFormula svg{flex:0 0 22px;width:22px;height:22px;fill:#ffc53f;stroke:#fff0ae;stroke-width:1.2}
 .learningBins{display:grid;justify-items:center;gap:9px;padding:12px;border-radius:16px;background:radial-gradient(ellipse at center,#17452e,#092117 75%)}
-.learningBins img{display:block;width:min(100%,205px);height:238px;object-fit:contain}
+.learningBinIcons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:260px}
+.learningBinIcons figure{display:grid;justify-items:center;gap:3px;margin:0;padding:8px;border:1px solid #28583d;border-radius:12px;background:#09251a}
+.learningBinIcons img{display:block;width:68px;height:76px;object-fit:contain}
+.learningBinIcons figcaption{color:#dfffe2;font-size:10px;font-weight:800}
 .learningBins p{max-width:240px;margin:0;color:#b9d8c1;font-size:11px;line-height:1.5;text-align:center}
 .learningCopy h2{margin:5px 0 7px;font-size:clamp(20px,2.5vw,29px);line-height:1.12}
 .learningCopy>p{margin:0;color:#b6d3bd;font-size:12px;line-height:1.55}

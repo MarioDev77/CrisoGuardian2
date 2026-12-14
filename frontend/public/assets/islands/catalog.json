@@ -33,7 +33,6 @@
       "/assets/islands/manguezal/prop3.png"
     ],
     "animal": "/assets/islands/manguezal/animal.png",
-    "bin": "/assets/islands/manguezal/bin.png",
     "thumbnail": "/assets/islands/manguezal/thumbnail.png"
   },
   {
@@ -70,7 +69,6 @@
       "/assets/islands/geleira/prop3.png"
     ],
     "animal": "/assets/islands/geleira/animal.png",
-    "bin": "/assets/islands/geleira/bin.png",
     "thumbnail": "/assets/islands/geleira/thumbnail.png"
   },
   {
@@ -107,7 +105,6 @@
       "/assets/islands/vulcao/prop3.png"
     ],
     "animal": "/assets/islands/vulcao/animal.png",
-    "bin": "/assets/islands/vulcao/bin.png",
     "thumbnail": "/assets/islands/vulcao/thumbnail.png"
   },
   {
@@ -144,7 +141,6 @@
       "/assets/islands/fabrica/prop3.png"
     ],
     "animal": "/assets/islands/fabrica/animal.png",
-    "bin": "/assets/islands/fabrica/bin.png",
     "thumbnail": "/assets/islands/fabrica/thumbnail.png"
   },
   {
@@ -181,7 +177,6 @@
       "/assets/islands/copas/prop3.png"
     ],
     "animal": "/assets/islands/copas/animal.png",
-    "bin": "/assets/islands/copas/bin.png",
     "thumbnail": "/assets/islands/copas/thumbnail.png"
   },
   {
@@ -218,7 +213,6 @@
       "/assets/islands/oceano/prop3.png"
     ],
     "animal": "/assets/islands/oceano/animal.png",
-    "bin": "/assets/islands/oceano/bin.png",
     "thumbnail": "/assets/islands/oceano/thumbnail.png"
   },
   {
@@ -255,7 +249,6 @@
       "/assets/islands/cidade/prop3.png"
     ],
     "animal": "/assets/islands/cidade/animal.png",
-    "bin": "/assets/islands/cidade/bin.png",
     "thumbnail": "/assets/islands/cidade/thumbnail.png"
   },
   {
@@ -292,7 +285,6 @@
       "/assets/islands/guardiao/prop3.png"
     ],
     "animal": "/assets/islands/guardiao/animal.png",
-    "bin": "/assets/islands/guardiao/bin.png",
     "thumbnail": "/assets/islands/guardiao/thumbnail.png"
   }
 ]

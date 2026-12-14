@@ -4,6 +4,7 @@ import { levelConfigs } from '../src/game/levels/levelConfigs';
 import { LEVEL_COUNT } from '../src/app/progress';
 import { NEW_ISLANDS } from '../src/app/catalog';
 import { buildWorld } from '../src/game/level';
+import { recyclingGoalFor } from '../src/game/recyclingGoals';
 import fs from 'node:fs';
 
 const fakeAssets = { size: () => ({ w: 128, h: 96 }), has: () => true } as never;
@@ -28,7 +29,8 @@ describe('Mapa 2 (fases 9 a 16)', () => {
       expect(w.start.y).toBeLessThan(600); expect(w.goal.y).toBeLessThan(600); expect(w.waste.length).toBeGreaterThan(5);
       expect(w.bossAt !== null).toBe(!!L.boss);
       const slug = NEW_ISLANDS[i - 8]!.id.replace(/-\d+$/, '');
-      for (const f of ['tiles/ground.png', 'tiles/ledge.png', 'tiles/bridge.png', 'background/far.png', 'background/sky.png', 'bin.png', 'thumbnail.png']) expect(fs.existsSync(`public/assets/islands/${slug}/${f}`), f).toBe(true);
+      for (const f of ['tiles/ground.png', 'tiles/ledge.png', 'tiles/bridge.png', 'background/far.png', 'background/sky.png', 'thumbnail.png']) expect(fs.existsSync(`public/assets/islands/${slug}/${f}`), f).toBe(true);
+      expect(fs.existsSync(`public/assets/learning/recycling-bins/${recyclingGoalFor(i)}.png`), `${slug} mission bin`).toBe(true);
     });
   }
 });

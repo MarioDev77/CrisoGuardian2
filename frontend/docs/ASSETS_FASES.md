@@ -5,7 +5,8 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 ## O que está ligado ao jogo
 
 - **Terreno (chão, plataformas, pontes)**: tiles `pNN_ground`, `pNN_ledge`, `pNN_bridge`, desenhados por `Engine.band()` (borda esquerda + miolo repetido em espelho + borda direita).
-- **Caixas, lixeiras, decoração** (cone, cacto, boia) das fases em que o pacote trouxe a peça.
+- **Caixas e decoração** (cone, cacto, boia) das fases em que o pacote trouxe a peça.
+- As lixeiras antigas de fase foram removidas; todas as 16 fases usam os PNGs por material em `public/assets/learning/recycling-bins/`.
 - Moedas, resíduos, inimigos, escadas e HUD continuam vindo do atlas original (têm quadros de animação; os recortes do pacote são estáticos e vários estão quebrados). Estão catalogados para uso futuro.
 
 ## Sprites por fase (arquivo de origem → papel)
@@ -20,7 +21,6 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 - `p01_barrel` (props) ← fase_01_floresta_viva/metal_pipe.png
 - `p01_ladder` (props) ← fase_01_floresta_viva/crate.png
 - `p01_pipe` (props) ← fase_01_floresta_viva/stone_wall.png #0
-- `p01_bin` (props) ← fase_01_floresta_viva/recycle_bin.png
 - `p01_coin` (collectibles) ← fase_01_floresta_viva/leaf_coin.png
 - `p01_shield` (collectibles) ← fase_01_floresta_viva/banana.png #0
 - `p01_paper` (collectibles) ← fase_01_floresta_viva/paper_scrap.png #0
@@ -35,8 +35,6 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 - `p02_block` (terrain) ← fase_02_rio_limpo/river_bridge.png
 - `p02_barrel` (props) ← fase_02_rio_limpo/blue_drum.png
 - `p02_rock` (props) ← fase_02_rio_limpo/ladder.png #0
-- `p02_pipe` (props) ← fase_02_rio_limpo/recycle_bin.png #0
-- `p02_bin` (props) ← fase_02_rio_limpo/recycle_bin.png #1
 - `p02_bag` (collectibles) ← fase_02_rio_limpo/trash_bag.png
 - `p02_bottle` (collectibles) ← fase_02_rio_limpo/trash_paper.png
 - `p02_paper` (collectibles) ← fase_02_rio_limpo/fish_enemy.png #0
@@ -57,7 +55,6 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 - `p03_wrapper` (collectibles) ← fase_03_cidade_verde/food_wrapper.png #0
 - `p03_bottle` (collectibles) ← fase_03_cidade_verde/bottle.png #1
 - `p03_robot` (enemies) ← fase_03_cidade_verde/robot_enemy.png #1
-- `p03_bin` (props) ← projeto: f03_bin ⚠ peça ausente/quebrada no pacote; reaproveitada do projeto
 
 ### Fase 4 — Montanha
 - `p04_ground` (terrain) ← fase_04_montanha/snow_platform_long.png
@@ -74,7 +71,6 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 - `p04_coin` (collectibles) ← fase_04_montanha/leaf_coin.png
 - `p04_bottle` (collectibles) ← fase_04_montanha/bottle.png
 - `p04_yeti` (enemies) ← fase_04_montanha/yeti_enemy.png
-- `p04_bin` (props) ← projeto: f04_bin2 ⚠ peça ausente/quebrada no pacote; reaproveitada do projeto
 
 ### Fase 5 — Praia Limpa
 - `p05_ground` (terrain) ← fase_05_praia_limpa/sand_platform_small.png
@@ -84,7 +80,6 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 - `p05_wall` (terrain) ← fase_05_praia_limpa/stone_wall.png #1
 - `p05_crate` (props) ← fase_05_praia_limpa/barrel.png
 - `p05_palm` (props) ← fase_05_praia_limpa/crate.png
-- `p05_bin` (props) ← fase_05_praia_limpa/recycle_bin.png
 - `p05_ring` (props) ← fase_05_praia_limpa/crab_enemy.png #1
 - `p05_coin` (collectibles) ← fase_05_praia_limpa/leaf_coin.png
 - `p05_fishbone` (collectibles) ← fase_05_praia_limpa/bottle.png
@@ -100,7 +95,6 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 - `p06_crate` (props) ← fase_06_deserto/barrel.png
 - `p06_ladder` (props) ← fase_06_deserto/crate.png
 - `p06_cactus` (props) ← fase_06_deserto/desert_bridge.png
-- `p06_bin` (props) ← fase_06_deserto/red_bin.png
 - `p06_coin` (collectibles) ← fase_06_deserto/leaf_coin.png
 - `p06_paper` (collectibles) ← fase_06_deserto/paper.png
 - `p06_lizard` (enemies) ← fase_06_deserto/lizard_enemy.png
@@ -118,7 +112,6 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 - `p07_circuit` (collectibles) ← fase_07_metropole_sustentavel/circuit.png
 - `p07_drone` (enemies) ← fase_07_metropole_sustentavel/drone.png #1
 - `p07_coin` (collectibles) ← projeto: f07_coin ⚠ peça ausente/quebrada no pacote; reaproveitada do projeto
-- `p07_bin` (props) ← projeto: f07_bin ⚠ peça ausente/quebrada no pacote; reaproveitada do projeto
 
 ### Fase 8 — Planeta CrisoVerde
 - `p08_ground` (terrain) ← fase_08_planeta_crisoverde/alien_platform_long.png
@@ -135,7 +128,6 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 - `p08_banana` (collectibles) ← fase_08_planeta_crisoverde/energy_bottle.png
 - `p08_alien` (enemies) ← fase_08_planeta_crisoverde/alien_enemy.png #1
 - `p08_coin` (collectibles) ← projeto: f08_coin ⚠ peça ausente/quebrada no pacote; reaproveitada do projeto
-- `p08_bin` (props) ← projeto: f08_bin ⚠ peça ausente/quebrada no pacote; reaproveitada do projeto
 
 ## Correções feitas nos PNGs
 
@@ -146,7 +138,7 @@ Gerado por `tools/build_phase_assets.py` a partir de `CrisoVerde_Sprites_PNG_Tra
 
 ## Ainda precisa de arte/correção manual
 
-- Quebrados no pacote: `bottle` (rio), `river_rock`, `city_platform_short`, `pipe` (deserto), `leaf_coin` e `recycle_bin` (fase 8); `leaf_coin` das fases 2, 3, 7; `recycle_bin` das fases 3, 4, 7 e 8. Lixeiras dessas fases usam as peças do projeto.
+- Quebrados no pacote: `bottle` (rio), `river_rock`, `city_platform_short`, `pipe` (deserto), `leaf_coin` (fase 8) e `leaf_coin` das fases 2, 3 e 7. As lixeiras antigas do pacote não são usadas.
 - Peças de terreno dedicadas: cada fase só traz **uma** largura por tamanho, sem canto/borda/miolo próprios. O miolo espelhado cria textura simétrica ("borboleta") nas pedras. O ideal é um tile esquerda/centro/direita por fase.
 - `pNN_block` da fase 3 ainda tem uma mancha verde translúcida à esquerda (peça não usada no jogo).
 - Fase 2 não tem caixa; fases 7 e 8 só têm caixas tecnológicas pequenas (não usadas nos layouts atuais).

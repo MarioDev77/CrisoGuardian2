@@ -185,7 +185,6 @@ function animal(I) {
   else s = `<path d="M48 12l-14 30h28z" fill="${p.accent}" stroke="${INK}" stroke-width="3"/><path d="M26 42h44l8 40H18z" fill="#3a3f7a" stroke="${p.accent}" stroke-width="3"/>${circ(48, 62, 9, p.accent)}`;
   return svg(96, 96, s);
 }
-function binSvg(I) { const p = I.pal; return svg(48, 64, `<defs>${grad('m', shade(p.accent, -0.15), shade(p.accent, -0.55))}</defs><path d="M8 16h32l-3 42H11Z" fill="url(#m)" stroke="${INK}" stroke-width="3"/><rect x="5" y="11" width="38" height="9" rx="3" fill="${p.accent}" stroke="${INK}" stroke-width="3"/><path d="M18 7h12v5H18Z" fill="none" stroke="${INK}" stroke-width="3"/><text x="24" y="44" text-anchor="middle" font-family="Arial" font-weight="700" font-size="20" fill="#fff" stroke="${INK}" stroke-width="1">♻</text>`); }
 
 // cor: clareia/escurece um hex (-1..1)
 function shade(hex, a) { const n = parseInt(hex.slice(1), 16); const f = (c) => Math.max(0, Math.min(255, Math.round(a >= 0 ? c + (255 - c) * a : c * (1 + a)))); const r = f((n >> 16) & 255), g = f((n >> 8) & 255), b = f(n & 255); return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`; }
@@ -259,7 +258,7 @@ for (const I of ISLANDS) {
   emit(`${base}/background/sky.svg`, sky(I)); emit(`${base}/background/far.svg`, far(I)); emit(`${base}/background/mid.svg`, mid(I)); emit(`${base}/background/near.svg`, near(I));
   emit(`${base}/tiles/ground.svg`, groundTile(I, 'ground')); emit(`${base}/tiles/ledge.svg`, groundTile(I, 'ledge')); emit(`${base}/tiles/bridge.svg`, bridgeTile(I));
   emit(`${base}/tiles/block.svg`, blockTile(I)); emit(`${base}/tiles/crate.svg`, crateTile(I));
-  emit(`${base}/props.svg`, props(I, 1)); emit(`${base}/prop2.svg`, props(I, 2)); emit(`${base}/prop3.svg`, props(I, 3)); emit(`${base}/animal.svg`, animal(I)); emit(`${base}/bin.svg`, binSvg(I));
+  emit(`${base}/props.svg`, props(I, 1)); emit(`${base}/prop2.svg`, props(I, 2)); emit(`${base}/prop3.svg`, props(I, 3)); emit(`${base}/animal.svg`, animal(I));
   emit(`${base}/enemy_walker.svg`, enemySvg(I.ownWalker)); emit(`${base}/enemy_flyer.svg`, enemySvg(I.ownFlyer));
   const layers = ['sky', 'far', 'mid', 'near'].map((x) => `<image href="data:image/svg+xml;utf8,${encodeURIComponent(({ sky, far, mid, near }[x])(I))}" width="1024" height="600"/>`).join('');
   emit(`${base}/thumbnail.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 1024 576" preserveAspectRatio="xMidYMid slice">${layers}</svg>`);
@@ -269,11 +268,11 @@ for (const I of ISLANDS) {
   T('bridge', 'bridge', 'terrain', 'tiles/bridge.svg', 128, 40, { modular: true, capPx: 24, lip: 0.1 });
   T('block', 'block', 'terrain', 'tiles/block.svg', 64, 64); T('crate', 'crate', 'props', 'tiles/crate.svg', 64, 64);
   T('prop', 'decoration', 'props', 'props.svg', 96, 192); T('prop2', 'decoration', 'props', 'prop2.svg', 96, 192); T('prop3', 'decoration', 'props', 'prop3.svg', 96, 192);
-  T('animal', 'animal', 'props', 'animal.svg', 96, 96); T('walker', 'enemy', 'enemies', 'enemy_walker.svg', 96, 96); T('flyer', 'enemy', 'enemies', 'enemy_flyer.svg', 96, 96); T('bin', 'recycling-bin', 'props', 'bin.svg', 48, 64);
+  T('animal', 'animal', 'props', 'animal.svg', 96, 96); T('walker', 'enemy', 'enemies', 'enemy_walker.svg', 96, 96); T('flyer', 'enemy', 'enemies', 'enemy_flyer.svg', 96, 96);
   islandCatalog.push({ id: I.id, name: I.name, slug: I.slug, palette: { sky: I.pal.sky, far: I.pal.far, mid: I.pal.mid, near: I.pal.near, water: I.pal.water, ground: I.pal.ground, accent: I.pal.accent }, theme: I.theme, index: I.n - 1,
     layers: Object.fromEntries(['sky', 'far', 'mid', 'near'].map((x) => [x, `/assets/islands/${base}/background/${x}.svg`])),
     tiles: Object.fromEntries(['ground', 'ledge', 'bridge', 'block', 'crate'].map((x) => [x, `/assets/islands/${base}/tiles/${x}.svg`])),
-    props: [`/assets/islands/${base}/props.svg`, `/assets/islands/${base}/prop2.svg`, `/assets/islands/${base}/prop3.svg`], animal: `/assets/islands/${base}/animal.svg`, bin: `/assets/islands/${base}/bin.svg`, thumbnail: `/assets/islands/${base}/thumbnail.svg` });
+  props: [`/assets/islands/${base}/props.svg`, `/assets/islands/${base}/prop2.svg`, `/assets/islands/${base}/prop3.svg`], animal: `/assets/islands/${base}/animal.svg`, thumbnail: `/assets/islands/${base}/thumbnail.svg` });
 }
 // Recortes PNG exportados da prancha fornecida para a reconstrução da fase 11.
 // O script mantém só os metadados; nunca desenha nem altera a arte raster original.
@@ -303,7 +302,7 @@ fs.writeFileSync(cd, JSON.stringify(cat, null, 2) + '\n');
 fs.writeFileSync('../backend/catalog-data.json', JSON.stringify(cat, null, 2) + '\n'); // cópia usada quando só a pasta backend/ é publicada
 
 // layouts (arquivo gerado) e configs de nível
-const lay = ISLANDS.map((I) => { const parts = partsFor(I); return `  {\n    id: '${I.id}', name: '${I.name}', biome: '${I.biome}', objective: '${I.objective}', sceneH: 238, screens: 5, accent: '${I.pal.accent}',${I.boss ? ' boss: true,' : ''}\n    surfaces: [], ladders: [], decor: [],\n    parts: ${JSON.stringify(parts)},\n    walkers: ${JSON.stringify([I.ownWalker, I.walkers[0]])}, flyers: ${JSON.stringify(I.flyers)}, materials: ${JSON.stringify(I.materials)}, bin: '${I.p}_bin',\n  },`; }).join('\n');
+const lay = ISLANDS.map((I) => { const parts = partsFor(I); return `  {\n    id: '${I.id}', name: '${I.name}', biome: '${I.biome}', objective: '${I.objective}', sceneH: 238, screens: 5, accent: '${I.pal.accent}',${I.boss ? ' boss: true,' : ''}\n    surfaces: [], ladders: [], decor: [],\n    parts: ${JSON.stringify(parts)},\n    walkers: ${JSON.stringify([I.ownWalker, I.walkers[0]])}, flyers: ${JSON.stringify(I.flyers)}, materials: ${JSON.stringify(I.materials)}, bin: 'recycle-bin-${I.materials[0]}',\n  },`; }).join('\n');
 fs.writeFileSync('src/game/levels/islandLayouts.ts', `// GERADO por tools/build_island_kits.mjs — não edite à mão.\nimport type { Layout } from './layouts';\nexport const islandLayouts: Layout[] = [\n${lay}\n];\n`);
 const cfgs = ISLANDS.map((I) => `  { ...forestConfig, id:'${I.id}', name:'${I.name}', biome:'${I.biome}', worldWidth:${I.worldWidth}, palette:{sky:'${I.pal.sky}',canopy:'${I.pal.mid}',ground:'${I.pal.ground}',accent:'${I.pal.accent}'}, objective:'${I.objective}' },`).join('\n');
 fs.writeFileSync('src/game/levels/islandConfigs.ts', `// GERADO por tools/build_island_kits.mjs — não edite à mão.\nimport type { LevelConfig } from './levelTypes';\nimport { forestConfig } from './forestConfig';\nexport const islandConfigs: LevelConfig[] = [\n${cfgs}\n];\n`);
