@@ -55,6 +55,7 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   const [run, setRun] = useState(0);
   const [learning, setLearning] = useState<{ challenge: RecyclingChallenge; selected: number | null } | null>(null);
   const [sortTutorial, setSortTutorial] = useState(false);
+  const [sortTutorialStep, setSortTutorialStep] = useState<'bins' | 'mission'>('bins');
   const sortTutorialRef = useRef(false); sortTutorialRef.current = sortTutorial;
   const learningRef = useRef(false); learningRef.current = !!learning;
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -79,7 +80,7 @@ export default function GameView({ level, runId, character, skinId, petId, skill
         },
       }, { character, skinId, petId, skills, petLevel });
       engine.current = eng; eng.start(); setLoading(false);
-      eng.paused = true; setPaused(true); setSortTutorial(true); audio.duck(true);
+      eng.paused = true; setPaused(true); setSortTutorialStep('bins'); setSortTutorial(true); audio.duck(true);
       if (announcements.current) announcements.current.textContent = `Fase ${level + 1}: ${name}. Missão obrigatória: recolha todos os resíduos da missão ${recyclingMissionFor(level).name} e entregue na lixeira com o símbolo correspondente para abrir o portal. ${layouts[level]?.objective ?? ''} Consulte as configurações para ver os comandos.`;
       if (window.matchMedia?.(PORTRAIT).matches) setPause(true);
     });
@@ -128,20 +129,37 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   }), []);
   const name = layouts[level]?.name ?? '';
   const mission = recyclingMissionFor(level);
+  const missionBinIndex = ({ plastico: 0, papel: 1, metal: 2, vidro: 3 } as const)[mission.material as 'plastico' | 'papel' | 'metal' | 'vidro'] ?? 0;
   return (
     <div className={s.game}>
       <canvas ref={canvas} className={s.canvas} role="img" aria-label={`Jogo CrisoGuardian: fase ${level + 1}, ${name}. Use os controles do teclado ou os botões de toque. Abra as configurações para consultar os comandos.`} />
       <div ref={announcements} className={s.srOnly} role="status" aria-live="polite" aria-atomic="true" />
       {sortTutorial && !result && (
         <div className={s.overlay}><div className={`${s.dialog} ${s.learningDialog}`} role="dialog" aria-modal="true" aria-labelledby="sort-tutorial-title">
-          <p className={s.kicker}>DICA RÁPIDA · FASE {level + 1}</p>
-          <h2 id="sort-tutorial-title">Missão: {mission.name}</h2>
-          <img className={s.binTutorial} src={`/assets/learning/recycling-bins/${mission.material}.png`} alt={`Lixeira da missão para ${MATERIAL_LABELS[mission.material]}`} />
-          <p>{mission.lesson}</p>
-          <p><strong>O que pode virar:</strong> {mission.canBecome}</p>
-          {mission.safety && <p className={s.learningFeedback}>{mission.safety}</p>}
-          <p className={s.learningFeedback}>Recolha todos os itens desta missão e toque na lixeira com o símbolo correspondente. Só então o portal abre. Cores e regras variam por local; confirme a coleta com um adulto.</p>
-          <button autoFocus onClick={closeSortTutorial}>Entendi, vamos jogar!</button>
+          {sortTutorialStep === 'bins' ? <>
+            <p className={s.kicker}>GUIA RÁPIDO · FASE {level + 1}</p>
+            <h2 id="sort-tutorial-title">Cada material tem seu coletor</h2>
+            <img className={s.binAtlasTutorial} src="/assets/learning/recycling-bin-colors.png" alt="Coletores: vermelho para plástico, azul para papel e papelão, amarelo para metal e verde para vidro" />
+            <ul className={s.binColorGuide}>
+              <li><b className={s.redBin}>Vermelha</b><span>Plásticos</span></li>
+              <li><b className={s.blueBin}>Azul</b><span>Papel e papelão limpos e secos</span></li>
+              <li><b className={s.yellowBin}>Amarela</b><span>Metais, como aço e alumínio</span></li>
+              <li><b className={s.greenBin}>Verde</b><span>Vidro inteiro; nunca toque em cacos</span></li>
+              <li><b className={s.electronicBin}>Eletrônicos</b><span>Leve a um ponto de recebimento com um adulto</span></li>
+            </ul>
+            <p className={s.learningFeedback}>As cores e o que cada coleta aceita podem variar na sua região. Confira as regras locais com um adulto.</p>
+            <button autoFocus onClick={() => setSortTutorialStep('mission')}>Ver missão da fase</button>
+          </> : <>
+            <p className={s.kicker}>MISSÃO DE RECICLAGEM · FASE {level + 1}</p>
+            <h2 id="sort-tutorial-title">Missão: {mission.name}</h2>
+            <div className={s.binTutorial} role="img" aria-label={`Coletor da missão: ${MATERIAL_LABELS[mission.material]}`} style={{ backgroundImage: 'url(/assets/learning/recycling-bin-colors.png)', backgroundPosition: `${missionBinIndex * 100 / 3}% center` }} />
+            <p>{mission.lesson}</p>
+            <p><strong>O que pode virar:</strong> {mission.canBecome}</p>
+            {mission.safety && <p className={s.learningFeedback}>{mission.safety}</p>}
+            <p className={s.learningFeedback}>Recolha e entregue todos os itens desta missão na lixeira da mesma cor. O portal só abre quando tudo for separado. Cores e regras variam por local; confirme a coleta com um adulto.</p>
+            <button className={s.secondary} onClick={() => setSortTutorialStep('bins')}>Voltar ao guia de lixeiras</button>
+            <button autoFocus onClick={closeSortTutorial}>Entendi, vamos jogar!</button>
+          </>}
         </div></div>
       )}
       {portrait && (

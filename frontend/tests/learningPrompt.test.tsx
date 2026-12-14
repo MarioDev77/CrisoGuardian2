@@ -31,9 +31,14 @@ describe('missão educativa durante a fase', () => {
   it('mostra o tutorial da missão antes do jogo e retoma a fase', async () => {
     const ui = <GameView level={0} runId="learning-test" character="crisoman" skinId="skin-crisoman-verde" petId={null} skills={{ jump: 0, speed: 0, defense: 0, magnet: 0 }} petLevel={0} onExit={vi.fn()} onWin={async () => ({ coins: 0, materials: 0 })} onNext={vi.fn()} />;
     await act(async () => { root.render(ui); await Promise.resolve(); });
+    expect(host.querySelector('[role="dialog"]')?.textContent).toContain('Azul');
+    expect(host.querySelector('[role="dialog"]')?.textContent).toContain('ponto de recebimento');
+    expect(host.querySelector('[role="dialog"] img')?.getAttribute('src')).toContain('/recycling-bin-colors.png');
+    const missionButton = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Ver missão da fase'))!;
+    await act(async () => { missionButton.click(); });
     expect(host.querySelector('[role="dialog"]')?.textContent).toContain('Missão: Garrafa plástica (PET)');
     expect(host.querySelector('[role="dialog"]')?.textContent).toContain('O que pode virar:');
-    expect((host.querySelector('[role="dialog"] img') as HTMLImageElement).src).toContain('/recycling-bins/plastico.png');
+    expect(host.querySelector('[role="dialog"] [role="img"]')?.getAttribute('aria-label')).toContain('plástico');
     expect(game.instance?.paused).toBe(true);
     const start = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Entendi, vamos jogar'))!;
     await act(async () => { start.click(); });
@@ -51,9 +56,11 @@ describe('missão educativa durante a fase', () => {
   it('mostra a missão específica de cada fase mesmo com tutorial antigo marcado como visto', async () => {
     const ui = <GameView level={2} runId="learning-level-3" character="crisoman" skinId="skin-crisoman-verde" petId={null} skills={{ jump: 0, speed: 0, defense: 0, magnet: 0 }} petLevel={0} onExit={vi.fn()} onWin={async () => ({ coins: 0, materials: 0 })} onNext={vi.fn()} />;
     await act(async () => { root.render(ui); await Promise.resolve(); });
+    const allBins = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Ver missão da fase'))!;
+    await act(async () => { allBins.click(); });
     const dialog = host.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain('Missão: Garrafa de vidro');
     expect(dialog?.textContent).toContain('Nunca toque em vidro quebrado ou cortado');
-    expect((dialog?.querySelector('img') as HTMLImageElement).src).toContain('/recycling-bins/vidro.png');
+    expect(dialog?.querySelector('[role="img"]')?.getAttribute('aria-label')).toContain('vidro');
   });
 });

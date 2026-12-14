@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function openLobby(page: Page) { await page.getByRole('button', { name: 'Lobby', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Lobby', exact: true })).toBeVisible(); }
 async function openShop(page: Page) { await page.getByRole('button', { name: 'Loja', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Loja', exact: true })).toBeVisible(); }
-async function startLevel(page: Page, level = 1) { await page.getByRole('button', { name: `Fase ${level}`, exact: true }).click(); const tutorial = page.getByRole('button', { name: 'Entendi, vamos jogar!' }); await expect(page.getByRole('heading', { name: /Missão:/ })).toBeVisible(); await expect(tutorial).toBeVisible(); await tutorial.click(); await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible(); }
+async function startLevel(page: Page, level = 1) { await page.getByRole('button', { name: `Fase ${level}`, exact: true }).click(); await expect(page.getByRole('heading', { name: 'Cada material tem seu coletor' })).toBeVisible(); await page.getByRole('button', { name: 'Ver missão da fase' }).click(); const tutorial = page.getByRole('button', { name: 'Entendi, vamos jogar!' }); await expect(page.getByRole('heading', { name: /Missão:/ })).toBeVisible(); await expect(tutorial).toBeVisible(); await tutorial.click(); await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible(); }
 async function seedPlayer(page: Page, economy?: Record<string, unknown>, progress?: Record<string, unknown>) { const result = await page.evaluate(async (data) => { const response = await fetch('/api/test/seed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); return { status: response.status, body: await response.json() }; }, { economy, progress }); if (result.status !== 200) throw new Error(`Test fixture failed: ${result.status}`); }
 async function startMap(page: Page) { await page.getByRole('button',{name:'Jogar'}).click();const intro=page.getByRole('button',{name:'Começar a jogar'});if(await intro.count())await intro.click(); }
 
@@ -48,6 +48,8 @@ test('controles, pausa, retomada, reinício e retorno ao mapa funcionam', async 
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
   await page.getByRole('button', { name: 'Pausar' }).click();
   await page.getByRole('button', { name: 'Reiniciar fase' }).click();
+  await expect(page.getByRole('heading', { name: 'Cada material tem seu coletor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ver missão da fase' }).click();
   await expect(page.getByRole('button', { name: 'Entendi, vamos jogar!' })).toBeVisible();
   await page.getByRole('button', { name: 'Entendi, vamos jogar!' }).click();
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
@@ -130,7 +132,7 @@ test('personagens, skins e pets carregam sem sprite ausente',async({page})=>{
  const choices=[['crisoman',['Guardião Verde','Urbano','Natureza','Guardião da Água','Guardião do Fogo']],['crisogirl',['Protetora Rosa','Urbana','Floresta','Protetora da Água','Protetora do Fogo']]] as const;
  for(const [character,skins] of choices){
    await page.getByRole('button',{name:character==='crisoman'?'Crisoman':'Crisogirl'}).click();
-   for(const skin of skins){await page.getByRole('button',{name:new RegExp(skin)}).click();await expect(page.getByRole('img',{name:/skin/})).toBeVisible();}
+   for(const skin of skins){await page.getByRole('button',{name:new RegExp(skin)}).click();await expect(page.getByRole('img',{name:/Crisoman, skin|Crisogirl, skin/})).toBeVisible();}
    for(const pet of ['Turtix','Foxy','Folhinha','Pipoca','Brasa']){await page.getByRole('button',{name:pet,exact:true}).click();await expect(page.getByRole('img',{name:`Pet equipado: ${pet}`})).toBeVisible();}
    await page.getByRole('button',{name:'← Fases'}).click();await startLevel(page,1);await expect(page.getByRole('img',{name:/fase 1,/i})).toBeVisible();await page.getByRole('button',{name:'Pausar'}).click();await page.getByRole('button',{name:'Voltar ao mapa'}).click();await openLobby(page);
  }

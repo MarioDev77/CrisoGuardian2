@@ -183,6 +183,8 @@ export class Assets {
   islandLayers = new Map<number, Record<string,HTMLImageElement>>();
   /** Coletores com pictograma, gerados como sprites PNG com transparência. */
   recyclingBins = new Map<string, HTMLImageElement>();
+  /** Atlas RGBA gerado no ChatGPT: vermelho/plástico, azul/papel, amarelo/metal e verde/vidro. */
+  recyclingBinColors: HTMLImageElement | null = null;
   /** Atlas PNG RGBA de 16 resíduos, gerado no ChatGPT e fatiado diretamente no drawImage. */
   recyclingWasteAtlas: HTMLImageElement | null = null;
   /** Tira PNG RGBA em quatro poses para o saco azul disparado pelos chefes. */
@@ -256,7 +258,22 @@ export class Assets {
     for (const names of this.actorCycles.values()) names.sort((a,b) => actorMeta.frames[a]!.index - actorMeta.frames[b]!.index);
     this.meta = meta;
     const binMaterials = ['papel','plastico','metal','vidro','fruta','restos','folhas','bateria','eletronico','tinta'];
-    await Promise.all(binMaterials.map(async (material) => {
+    try {
+      const atlas = await loadImage('/assets/learning/recycling-bin-colors.png');
+      this.recyclingBinColors = atlas;
+      const colorIndex: Record<string, number> = { plastico: 0, papel: 1, metal: 2, vidro: 3 };
+      for (const [material, index] of Object.entries(colorIndex)) {
+        const frameW = Math.floor(atlas.width / 4), c = document.createElement('canvas');
+        c.width = frameW; c.height = atlas.height;
+        const ctx = c.getContext('2d');
+        if (!ctx) continue;
+        // Recorta o sprite gerado, sem redesenhar ou modificar sua arte.
+        ctx.drawImage(atlas, index * frameW, 0, frameW, atlas.height, 0, 0, frameW, atlas.height);
+        const img = c as unknown as HTMLImageElement, name = `recycle-bin-${material}`;
+        this.tiles.set(name, img); this.fit.set(name, 40 / img.width); this.recyclingBins.set(material, img);
+      }
+    } catch { /* mantém as artes antigas quando o atlas novo não carrega */ }
+    await Promise.all(binMaterials.filter((material) => !this.recyclingBins.has(material)).map(async (material) => {
       try {
         const img = await loadImage(`/assets/learning/recycling-bins/${material}.png`);
         const name = `recycle-bin-${material}`;
