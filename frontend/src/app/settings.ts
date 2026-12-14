@@ -50,8 +50,7 @@ export const DIFFICULTY: Record<Difficulty, DifficultySpec> = {
 
 /** Fator de resolução do canvas por qualidade (multiplica o devicePixelRatio, com teto). */
 export const QUALITY: Record<Quality, { cap: number; label: string }> = {
-  // Canvas em 1× já é nítido na escala CSS. Escalas menores reduzem custo de fill/composição.
-  high: { cap: 1, label: 'Alta' }, medium: { cap: 0.85, label: 'Média' }, low: { cap: 0.65, label: 'Baixa' },
+  high: { cap: 2, label: 'Alta' }, medium: { cap: 1, label: 'Média' }, low: { cap: 0.6, label: 'Baixa' },
 };
 
 const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

@@ -69,12 +69,12 @@ export class Engine {
   private unsubSettings: () => void;
   /** FPS medido (média de ~0,5 s) para o contador opcional da tela. */
   private fps = 0; private fpsFrames = 0; private fpsT = 0;
+  /** Custo síncrono de simulação e de desenho, em ms, para localizar o gargalo real. */
+  private updateMs = 0; private renderMs = 0;
   /** Camadas de iluminação pré-renderizadas; evita recriar gradientes e rasterizar suas paradas a cada quadro. */
   private gradeLayers: { key: string; light: HTMLCanvasElement; vignette: HTMLCanvasElement } | null = null;
   /** Carimbos de sombra reutilizáveis; evita criar dezenas de gradientes radiais em cada quadro. */
   private shadowCache = new Map<string, HTMLCanvasElement>();
-  /** Reduz a resolução interna quando o render fica abaixo do alvo por tempo sustentado. */
-  private adaptiveScale = 1; private lowFpsTime = 0; private stableFpsTime = 0;
   /** Largura lógica da câmera: acompanha a proporção da tela para preencher tudo na horizontal. */
   private vw = BASE_VIEW_W;
 
@@ -141,11 +141,21 @@ export class Engine {
     }
   }
 
-  start(): void { this.last = performance.now(); const loop = (n: number) => { const raw = (n - this.last) / 1000; const dt = Math.min(0.033, raw); this.last = n; this.fpsT += raw; this.fpsFrames++; if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsFrames / this.fpsT); const sample = this.fpsT; this.fpsT = 0; this.fpsFrames = 0;
-      if (this.fps < 54) { this.lowFpsTime += sample; this.stableFpsTime = 0; if (this.lowFpsTime >= 1.5 && this.adaptiveScale > 0.6) { this.adaptiveScale = Math.max(0.6, this.adaptiveScale - 0.1); this.lowFpsTime = 0; this.resize(); } }
-      else if (this.fps > 58) { this.lowFpsTime = 0; this.stableFpsTime += sample; if (this.stableFpsTime >= 3 && this.adaptiveScale < 1) { this.adaptiveScale = Math.min(1, this.adaptiveScale + 0.05); this.stableFpsTime = 0; this.resize(); } }
-      else { this.lowFpsTime = 0; this.stableFpsTime = 0; }
-    } if (!this.paused) { if (this.hitStop > 0) this.hitStop -= raw; else this.update(dt); } this.render(); this.raf = requestAnimationFrame(loop); }; this.raf = requestAnimationFrame(loop); }
+  start(): void {
+    this.last = performance.now();
+    const loop = (n: number) => {
+      const raw = (n - this.last) / 1000, dt = Math.min(0.033, raw); this.last = n;
+      this.fpsT += raw; this.fpsFrames++;
+      if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsFrames / this.fpsT); this.fpsT = 0; this.fpsFrames = 0; }
+      if (!this.paused) {
+        if (this.hitStop > 0) this.hitStop -= raw;
+        else { const begin = performance.now(); this.update(dt); this.updateMs = performance.now() - begin; }
+      }
+      const drawBegin = performance.now(); this.render(); this.renderMs = performance.now() - drawBegin;
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
   destroy(): void { cancelAnimationFrame(this.raf); window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku); this.resizeObs.disconnect(); window.removeEventListener('blur', this.releaseAll); this.unsubSettings(); }
   restart(): void { this.reset(); }
   setControl(c: Control, v: boolean): void { this.keys[c] = v; }
@@ -153,7 +163,7 @@ export class Engine {
   private resultNow(): LevelResult { return { coins: this.coins, score: this.score, materials: this.materials, totalMaterials: this.totalMaterials, hpLeft: this.p.hp, time: this.time, collectibles: [...this.runCollectibles], deliveries: [...this.deliveries] }; }
 
   private resize(): void {
-    const host = this.canvas.parentElement ?? this.canvas; const r = host.getBoundingClientRect(); const dpr = Math.min(QUALITY[getSettings().quality].cap, window.devicePixelRatio || 1) * this.adaptiveScale;
+    const host = this.canvas.parentElement ?? this.canvas; const r = host.getBoundingClientRect(); const dpr = Math.min(QUALITY[getSettings().quality].cap, window.devicePixelRatio || 1);
     this.canvas.width = Math.max(1, Math.round(r.width * dpr)); this.canvas.height = Math.max(1, Math.round(r.height * dpr));
     this.canvas.style.width = r.width + 'px'; this.canvas.style.height = r.height + 'px';
     const aspect = r.width / Math.max(1, r.height);
@@ -1077,7 +1087,7 @@ export class Engine {
     a.draw(ctx, p.hp <= 1 ? 'face_3' : 'face_0', 40, 38, { scale: 0.62, anchor: 'center' });
     for (let i = 0; i < p.maxHp; i++) a.draw(ctx, 'ui_heart', 86 + i * 32, 37, { scale: 0.95, anchor: 'center', alpha: i < p.hp ? 1 : 0.22 });
     // fps (opcional)
-    if (getSettings().showFps) { ctx.font = '700 12px system-ui'; ctx.textAlign = 'right'; ctx.fillStyle = this.fps >= 50 ? '#9dffb0' : this.fps >= 30 ? '#ffe35b' : '#ff7a7a'; ctx.fillText(`${this.fps} FPS`, VIEW_W - 14, 84); }
+    if (getSettings().showFps) { ctx.font = '700 12px system-ui'; ctx.textAlign = 'right'; ctx.fillStyle = this.fps >= 50 ? '#9dffb0' : this.fps >= 30 ? '#ffe35b' : '#ff7a7a'; ctx.fillText(`${this.fps} FPS · L ${this.updateMs.toFixed(1)} / D ${this.renderMs.toFixed(1)} ms`, VIEW_W - 14, 84); }
     // level name
     ctx.font = '800 15px system-ui'; const nm = `${this.levelIndex + 1} · ${this.world.layout.name.toUpperCase()}`; const nw = ctx.measureText(nm).width + 40;
     this.pill(VIEW_W / 2 - nw / 2, 10, nw, 34); ctx.fillStyle = '#eaffdf'; ctx.textAlign = 'center'; ctx.fillText(nm, VIEW_W / 2, 32);
