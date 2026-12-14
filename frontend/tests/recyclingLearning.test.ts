@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { recyclingChallengeFor, recyclingTipFor } from '../src/game/recyclingLearning';
+import { RECYCLING_MISSIONS, recyclingMissionFor } from '../src/game/recyclingGoals';
 
 describe('dicas socioambientais da coleta', () => {
   it('dá uma orientação curta para cada material recuperável', () => {
@@ -33,5 +34,16 @@ describe('dicas socioambientais da coleta', () => {
     const recyclable = recyclingChallengeFor('plastico');
     expect(recyclable.options[recyclable.answer]).toMatch(/regras da região/i);
     expect(recyclable.feedback).toMatch(/podem variar/i);
+  });
+
+  it('define 16 missões específicas com um sprite e uma lixeira compatível por fase', () => {
+    expect(RECYCLING_MISSIONS).toHaveLength(16);
+    expect(new Set(RECYCLING_MISSIONS.map((mission) => mission.spriteIndex)).size).toBe(16);
+    expect(RECYCLING_MISSIONS.map((mission) => mission.material)).toEqual([
+      'plastico', 'papel', 'vidro', 'metal', 'plastico', 'papel', 'vidro', 'metal',
+      'plastico', 'papel', 'vidro', 'metal', 'plastico', 'papel', 'vidro', 'metal',
+    ]);
+    expect(recyclingMissionFor(2).safety).toMatch(/nunca toque em vidro quebrado ou cortado/i);
+    expect(RECYCLING_MISSIONS.every((mission) => mission.canBecome.length > 20)).toBe(true);
   });
 });

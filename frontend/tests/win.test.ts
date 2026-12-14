@@ -16,7 +16,7 @@ interface Internals {
   win: { phase: string; t: number } | null; keys: Record<string, boolean>;
   p: { x: number; y: number; w: number; h: number; hp: number; onGround: boolean };
   world: { goal: { x: number; y: number } }; enemies: unknown[];
-  deliveries: { id: string; material: string }[];
+  deliveries: { id: string; material: string }[]; missionWasteRequired: Set<string>;
 }
 function make(level: number, cb: { won: number }) {
   const canvas = document.createElement('canvas');
@@ -25,7 +25,7 @@ function make(level: number, cb: { won: number }) {
   vi.stubGlobal('ResizeObserver', class { observe() { /* */ } disconnect() { /* */ } });
   return new Engine(canvas, new FakeAssets() as unknown as Assets, level, { onWin: () => { cb.won++; }, onLose: () => { /* */ } }) as unknown as Internals;
 }
-const stand = (e: Internals, level: number) => { const g = e.world.goal; e.p.x = g.x - 20; e.p.y = g.y - e.p.h; e.enemies = []; e.deliveries = [{ id: 'material:test', material: recyclingGoalFor(level) }]; };
+const stand = (e: Internals, level: number) => { const g = e.world.goal; e.p.x = g.x - 20; e.p.y = g.y - e.p.h; e.enemies = []; e.deliveries = [...e.missionWasteRequired].map((id) => ({ id, material: recyclingGoalFor(level) })); };
 
 describe('sequência de vitória', () => {
   it('toca a animação e só então chama onWin (uma única vez)', () => {

@@ -140,9 +140,12 @@ export function buildWorld(index: number, assets: Assets): World {
       coins.push({ x, y: top - 56 - arc });
     }
     // waste items
-    const wn = sf.w > 700 ? Math.floor(sf.w / 380) : sf.w > 70 ? 1 : 0;
+    // Os itens obrigatórios da missão ficam no caminho principal, acessível pelo chão.
+    // Plataformas continuam úteis para moedas e exploração, sem esconder o objetivo educativo.
+    const wn = sf.kind === 'ground' ? (sf.w > 700 ? Math.floor(sf.w / 380) : sf.w > 70 ? 1 : 0) : 0;
     for (let i = 0; i < wn; i++) {
-      const x = sf.x + sf.w * ((i + 0.5) / wn) + (rnd() - 0.5) * 60;
+      const candidate = sf.x + sf.w * ((i + 0.5) / wn) + (rnd() - 0.5) * 60;
+      const x = Math.max(sf.x + 18, Math.min(sf.x + sf.w - 18, candidate));
       if (nearStart && sf.kind === 'ground' && x < 380) continue;
       waste.push({ x, y: top - 44, type: recyclingGoalFor(index) });
     }
@@ -175,19 +178,31 @@ export function buildWorld(index: number, assets: Assets): World {
     }
   }
   // A missão precisa estar disponível antes da primeira lixeira, sem depender de sorteios.
-  waste.push({ x: Math.max(180, Math.min(320, start.x + 190)), y: start.y - 44, type: recyclingGoalFor(index) });
+  const startGround = grounds.find((ground) => start.x >= ground.x && start.x <= ground.x + ground.w);
+  const firstWasteX = startGround ? Math.max(startGround.x + 18, Math.min(startGround.x + startGround.w - 18, start.x + 190)) : start.x + 190;
+  waste.push({ x: firstWasteX, y: start.y - 44, type: recyclingGoalFor(index) });
   // flyers
   // checkpoint bins at the middle of widest ground on screens 1..3
   for (let k = 1; k < layout.screens - 1; k++) {
     const inScreen = grounds.filter((g) => g.x < (k + 1) * screenW && g.x + g.w > k * screenW);
-    const g = inScreen.sort((a, b) => b.w - a.w)[0];
-    if (g) {
-      // margem = meia largura REAL da lixeira + folga: a base fica inteira sobre o chão (antes era fixa em 40px e a lixeira pendurava na borda)
-      const half = Math.max(40, assets.size(layout.bin).w * s * 0.95 / 2 + 8);
-      const lo = g.x + half, hi = g.x + g.w - half; const want = k * screenW + screenW * 0.5;
-      const bx = lo <= hi ? Math.max(lo, Math.min(hi, want)) : g.x + g.w / 2;
-      bins.push({ x: bx, y: topAt(bx) });
-    }
+    const goalBin = `recycle-bin-${recyclingGoalFor(index)}`;
+    const logicalBin = assets.size(goalBin).w ? assets.size(goalBin) : assets.size(layout.bin);
+    const half = Math.max(36, logicalBin.w * s * 0.95 / 2 + 12);
+    const clearance = Math.max(150, logicalBin.h * s * 1.8);
+    const want = k * screenW + screenW * 0.5;
+    const candidates = inScreen.flatMap((g) => {
+      const lo = Math.max(g.x + half, k * screenW + half);
+      const hi = Math.min(g.x + g.w - half, (k + 1) * screenW - half);
+      if (lo > hi) return [];
+      const xs: number[] = [];
+      for (let x = lo; x <= hi; x += 24) xs.push(x);
+      xs.push(Math.max(lo, Math.min(hi, want)));
+      return xs.map((x) => ({ x, y: g.top, distance: Math.abs(x - want) }));
+    }).sort((a, b) => a.distance - b.distance);
+    const clear = candidates.find((p) => !merged.some((surface) => surface.kind !== 'ground'
+      && surface.x < p.x + half + 12 && surface.x + surface.w > p.x - half - 12
+      && surface.top < p.y && surface.top > p.y - clearance));
+    if (clear) bins.push({ x: clear.x, y: clear.y });
   }
   // power-ups
   const plats = merged.filter((m) => m.kind !== 'ground' && m.kind !== 'crates');

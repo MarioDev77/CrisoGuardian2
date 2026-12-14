@@ -10,7 +10,7 @@ import { fullscreenSupported, toggleFullscreen } from '../app/pwa';
 import { SettingsDialog } from './Dialogs';
 import { layouts } from '../game/levels/layouts';
 import { recyclingChallengeFor, type RecyclingChallenge } from '../game/recyclingLearning';
-import { MATERIAL_LABELS, recyclingGoalFor } from '../game/recyclingGoals';
+import { MATERIAL_LABELS, recyclingMissionFor } from '../game/recyclingGoals';
 import s from './Screens.module.css';
 
 /** Celular em pé: os controles de toque e a visão do jogo só fazem sentido na horizontal. */
@@ -79,10 +79,8 @@ export default function GameView({ level, runId, character, skinId, petId, skill
         },
       }, { character, skinId, petId, skills, petLevel });
       engine.current = eng; eng.start(); setLoading(false);
-      if (level === 0 && window.localStorage.getItem('crisoguardian-sort-tutorial-v1') !== 'done') {
-        eng.paused = true; setPaused(true); setSortTutorial(true); audio.duck(true);
-      }
-      if (announcements.current) announcements.current.textContent = `Fase ${level + 1}: ${name}. Missão obrigatória: colete ${MATERIAL_LABELS[recyclingGoalFor(level)]} e entregue na lixeira com o símbolo correspondente para abrir o portal. ${layouts[level]?.objective ?? ''} Consulte o tutorial ou as configurações para ver os comandos.`;
+      eng.paused = true; setPaused(true); setSortTutorial(true); audio.duck(true);
+      if (announcements.current) announcements.current.textContent = `Fase ${level + 1}: ${name}. Missão obrigatória: recolha todos os resíduos da missão ${recyclingMissionFor(level).name} e entregue na lixeira com o símbolo correspondente para abrir o portal. ${layouts[level]?.objective ?? ''} Consulte as configurações para ver os comandos.`;
       if (window.matchMedia?.(PORTRAIT).matches) setPause(true);
     });
     return () => { dead = true; eng?.destroy(); engine.current = null; if (announceFrame.current !== null) cancelAnimationFrame(announceFrame.current); };
@@ -116,7 +114,7 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const restart = () => { setSettingsOpen(false); setRun((n) => n + 1); };
-  const closeSortTutorial = () => { window.localStorage.setItem('crisoguardian-sort-tutorial-v1', 'done'); setSortTutorial(false); setPause(false); };
+  const closeSortTutorial = () => { setSortTutorial(false); setPause(false); };
   const hold = (c: Control) => ({
     onPointerDown: (ev: React.PointerEvent) => { ev.preventDefault(); (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId); engine.current?.setControl(c, true); },
     onPointerUp: () => engine.current?.setControl(c, false), onPointerCancel: () => engine.current?.setControl(c, false), onPointerLeave: () => engine.current?.setControl(c, false),
@@ -129,6 +127,7 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
   const name = layouts[level]?.name ?? '';
+  const mission = recyclingMissionFor(level);
   return (
     <div className={s.game}>
       <canvas ref={canvas} className={s.canvas} role="img" aria-label={`Jogo CrisoGuardian: fase ${level + 1}, ${name}. Use os controles do teclado ou os botões de toque. Abra as configurações para consultar os comandos.`} />
@@ -136,10 +135,12 @@ export default function GameView({ level, runId, character, skinId, petId, skill
       {sortTutorial && !result && (
         <div className={s.overlay}><div className={`${s.dialog} ${s.learningDialog}`} role="dialog" aria-modal="true" aria-labelledby="sort-tutorial-title">
           <p className={s.kicker}>DICA RÁPIDA · FASE {level + 1}</p>
-          <h2 id="sort-tutorial-title">Cada fase tem um material!</h2>
-          <img className={s.binTutorial} src={`/assets/learning/recycling-bins/${recyclingGoalFor(level)}.png`} alt={`Lixeira correta para ${MATERIAL_LABELS[recyclingGoalFor(level)]}`} />
-          <p>Procure o resíduo indicado, colete-o e leve até a lixeira com o mesmo símbolo. Depois, siga a aventura e enfrente os desafios.</p>
-          <p className={s.learningFeedback}>As cores e regras de coleta podem variar conforme a cidade. Em casa, consulte o serviço local ou peça ajuda a um adulto.</p>
+          <h2 id="sort-tutorial-title">Missão: {mission.name}</h2>
+          <img className={s.binTutorial} src={`/assets/learning/recycling-bins/${mission.material}.png`} alt={`Lixeira da missão para ${MATERIAL_LABELS[mission.material]}`} />
+          <p>{mission.lesson}</p>
+          <p><strong>O que pode virar:</strong> {mission.canBecome}</p>
+          {mission.safety && <p className={s.learningFeedback}>{mission.safety}</p>}
+          <p className={s.learningFeedback}>Recolha todos os itens desta missão e toque na lixeira com o símbolo correspondente. Só então o portal abre. Cores e regras variam por local; confirme a coleta com um adulto.</p>
           <button autoFocus onClick={closeSortTutorial}>Entendi, vamos jogar!</button>
         </div></div>
       )}
@@ -167,7 +168,7 @@ export default function GameView({ level, runId, character, skinId, petId, skill
           </>}
         </div></div>
       )}
-      {paused && !result && !learning && (
+      {paused && !result && !learning && !sortTutorial && (
         <div className={s.overlay}><div className={`${s.dialog} ${s.dlgPause}`} role="dialog" aria-modal="true" aria-labelledby="pause-title"><h2 id="pause-title">Pausado</h2>
           <button onClick={toggle} autoFocus>Continuar</button><button className={s.secondary} onClick={restart}>Reiniciar fase</button><button className={s.secondary} onClick={() => setSettingsOpen(true)}>Configurações</button>
           {fullscreenSupported() && <button className={s.secondary} onClick={() => { void toggleFullscreen(); }}>Tela cheia</button>}

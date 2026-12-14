@@ -11,7 +11,7 @@ class FakeAssets {
   src() { return null; } has() { return true; }
   draw() { /* no-op */ } region() { /* no-op */ }
 }
-interface Internals { update(dt: number): void; p: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; shield: number; onGround: boolean; vx: number; dieT: number }; world: { width: number; goal: { x: number }; ladders: { x: number; y: number; w: number; h: number }[]; surfaces: { x: number; w: number; top: number; solid: boolean }[] }; boss: { state: string } | null; ended: boolean; deliveries: { id:string; material:string }[]; setControl(c: string, v: boolean): void; keys: Record<string, boolean> }
+interface Internals { update(dt: number): void; recycleGoalComplete(): boolean; missionWasteRequired: Set<string>; p: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; shield: number; onGround: boolean; vx: number; dieT: number }; world: { width: number; goal: { x: number }; bins: { x:number;y:number }[]; waste: {x:number;y:number;type:string}[]; ladders: { x: number; y: number; w: number; h: number }[]; surfaces: { x: number; w: number; top: number; kind:string; solid: boolean }[] }; boss: { state: string } | null; ended: boolean; deliveries: { id:string; material:string }[]; setControl(c: string, v: boolean): void; keys: Record<string, boolean> }
 
 function makeEngine(level: number, done: { won: boolean; lost: boolean }) {
   const canvas = document.createElement('canvas');
@@ -30,8 +30,34 @@ describe('layouts', () => {
       if (!['river-02', 'beach-05'].includes(l.id)) expect(g.some((s) => s.x === 0) && g.some((s) => s.x + s.w >= 357), l.id).toBe(true);
     }
   });
-  it('each recycling mission requests a material available in its phase', () => {
-    layouts.forEach((layout, index) => expect(layout.materials, `fase ${index + 1}`).toContain(recyclingGoalFor(index)));
+  it('each phase declares and spawns only its one target material', () => {
+    layouts.forEach((layout, index) => {
+      expect(layout.materials, `fase ${index + 1}`).toEqual([recyclingGoalFor(index)]);
+      const e = makeEngine(index, { won: false, lost: false });
+      expect(e.world.waste.length, `fase ${index + 1}`).toBeGreaterThan(0);
+      expect(e.world.waste.every((item) => item.type === recyclingGoalFor(index)), `fase ${index + 1}`).toBe(true);
+      expect(e.world.waste.every((item) => e.world.surfaces.some((surface) => surface.kind === 'ground' && item.x >= surface.x && item.x <= surface.x + surface.w && Math.abs(item.y + 44 - surface.top) < 1)), `fase ${index + 1} materials remain reachable on the main path: ${JSON.stringify(e.world.waste)}`).toBe(true);
+    });
+  });
+  it('places every recycling bin on open ground rather than below a platform', () => {
+    layouts.forEach((_, index) => {
+      const e = makeEngine(index, { won: false, lost: false });
+      expect(e.world.bins.length, `fase ${index + 1}`).toBeGreaterThan(0);
+      for (const bin of e.world.bins) {
+        expect(e.world.surfaces.some((surface) => surface.kind === 'ground' && Math.abs(surface.top - bin.y) < 1 && bin.x > surface.x && bin.x < surface.x + surface.w), `fase ${index + 1} bin ground`).toBe(true);
+        expect(e.world.surfaces.some((surface) => surface.kind !== 'ground' && surface.x < bin.x + 55 && surface.x + surface.w > bin.x - 55 && surface.top < bin.y && surface.top > bin.y - 150), `fase ${index + 1} bin clearance`).toBe(false);
+      }
+    });
+  });
+  it('blocks the portal until every mission item is delivered', () => {
+    const e = makeEngine(0, { won: false, lost: false });
+    expect(e.missionWasteRequired.size).toBeGreaterThan(1);
+    expect(e.recycleGoalComplete()).toBe(false);
+    const ids = [...e.missionWasteRequired];
+    e.deliveries = ids.slice(0, -1).map((id) => ({ id, material: recyclingGoalFor(0) }));
+    expect(e.recycleGoalComplete()).toBe(false);
+    e.deliveries.push({ id: ids.at(-1)!, material: recyclingGoalFor(0) });
+    expect(e.recycleGoalComplete()).toBe(true);
   });
   it('nenhuma fase configura inimigos voadores', () => {
     layouts.forEach((layout, index) => expect(layout.flyers, `fase ${index + 1}`).toEqual([]));
@@ -43,7 +69,7 @@ describe('bot playthrough (jump arcs, ladders, gaps)', () => {
     it(`${idx + 1}. ${l.name} can be crossed from start to goal`, () => {
       const done = { won: false, lost: false }; const e = makeEngine(idx, done);
       e.p.hp = 9999; e.p.maxHp = 9999; // test geometry, not combat
-      e.deliveries = [{ id: 'material:test', material: recyclingGoalFor(idx) }]; // o teste isola a geometria, com a meta desta fase já cumprida
+      e.deliveries = [...e.missionWasteRequired].map((id) => ({ id, material: recyclingGoalFor(idx) })); // o teste isola a geometria, com a meta desta fase já cumprida
       if (e.boss) e.boss.state = 'dead';
       let t = 0, stuckT = 0, lastX = e.p.x, jumpTimer = 0;
       while (t < 240 && !done.won) {

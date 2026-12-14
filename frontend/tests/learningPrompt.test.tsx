@@ -28,9 +28,16 @@ beforeEach(() => { window.localStorage.setItem('crisoguardian-sort-tutorial-v1',
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.clearAllMocks(); });
 
 describe('missão educativa durante a fase', () => {
-  it('mostra orientação após resposta incorreta e retoma a fase sem penalidade', async () => {
+  it('mostra o tutorial da missão antes do jogo e retoma a fase', async () => {
     const ui = <GameView level={0} runId="learning-test" character="crisoman" skinId="skin-crisoman-verde" petId={null} skills={{ jump: 0, speed: 0, defense: 0, magnet: 0 }} petLevel={0} onExit={vi.fn()} onWin={async () => ({ coins: 0, materials: 0 })} onNext={vi.fn()} />;
     await act(async () => { root.render(ui); await Promise.resolve(); });
+    expect(host.querySelector('[role="dialog"]')?.textContent).toContain('Missão: Garrafa plástica (PET)');
+    expect(host.querySelector('[role="dialog"]')?.textContent).toContain('O que pode virar:');
+    expect((host.querySelector('[role="dialog"] img') as HTMLImageElement).src).toContain('/recycling-bins/plastico.png');
+    expect(game.instance?.paused).toBe(true);
+    const start = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Entendi, vamos jogar'))!;
+    await act(async () => { start.click(); });
+    expect(host.querySelector('[role="dialog"]')).toBeNull(); expect(game.instance?.paused).toBe(false);
     act(() => game.callbacks?.onLearningCheckpoint('plastico'));
     expect(host.querySelector('[role="dialog"]')?.textContent).toContain('Como decidir o descarte correto?');
     const wrong = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Misturar com restos'))!;
@@ -39,5 +46,14 @@ describe('missão educativa durante a fase', () => {
     const resume = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Continuar aventura'))!;
     await act(async () => { resume.click(); });
     expect(host.querySelector('[role="dialog"]')).toBeNull(); expect(game.instance?.paused).toBe(false);
+  });
+
+  it('mostra a missão específica de cada fase mesmo com tutorial antigo marcado como visto', async () => {
+    const ui = <GameView level={2} runId="learning-level-3" character="crisoman" skinId="skin-crisoman-verde" petId={null} skills={{ jump: 0, speed: 0, defense: 0, magnet: 0 }} petLevel={0} onExit={vi.fn()} onWin={async () => ({ coins: 0, materials: 0 })} onNext={vi.fn()} />;
+    await act(async () => { root.render(ui); await Promise.resolve(); });
+    const dialog = host.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain('Missão: Garrafa de vidro');
+    expect(dialog?.textContent).toContain('Nunca toque em vidro quebrado ou cortado');
+    expect((dialog?.querySelector('img') as HTMLImageElement).src).toContain('/recycling-bins/vidro.png');
   });
 });

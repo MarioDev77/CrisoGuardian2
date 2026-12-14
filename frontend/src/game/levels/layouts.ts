@@ -57,7 +57,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [{ x: 338, top: 174, bottom: 222 }],
     decor: [{ x: 128, y: 200, tile: 'f01_rocks' }],
-    walkers: ['rat'], flyers: [], materials: ['papel', 'plastico', 'metal', 'vidro', 'fruta', 'folhas'], bin: 'p01_bin',
+    walkers: ['rat'], flyers: [], materials: ['plastico'], bin: 'p01_bin',
   },
   {
     id: 'river-02', name: 'Rio Limpo', biome: 'Margens e cachoeiras',
@@ -73,7 +73,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [],
     decor: [],
-    walkers: ['mutant'], flyers: [], materials: ['plastico', 'vidro', 'metal', 'papel', 'restos'], bin: 'p02_bin',
+    walkers: ['mutant'], flyers: [], materials: ['papel'], bin: 'p02_bin',
   },
   {
     id: 'city-03', name: 'Cidade Verde', biome: 'Parque urbano',
@@ -88,7 +88,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [{ x: 322, top: 150, bottom: 226 }],
     decor: [{ x: 90, y: 226, tile: 'p03_cone', scale: 1 }, { x: 250, y: 226, tile: 'f03_totem' }],
-    walkers: ['rat', 'roach', 'robot'], flyers: [], materials: ['papel', 'plastico', 'metal', 'vidro', 'bateria', 'tinta'], bin: 'p03_bin',
+    walkers: ['rat', 'roach', 'robot'], flyers: [], materials: ['vidro'], bin: 'p03_bin',
   },
   {
     id: 'mountain-04', name: 'Montanha', biome: 'Cume nevado',
@@ -102,7 +102,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [{ x: 222, top: 148, bottom: 228 }, { x: 304, top: 168, bottom: 230 }],
     decor: [],
-    walkers: ['spider', 'rat', 'yeti'], flyers: [], materials: ['plastico', 'metal', 'vidro', 'papel', 'bateria'], bin: 'p04_bin',
+    walkers: ['spider', 'rat', 'yeti'], flyers: [], materials: ['metal'], bin: 'p04_bin',
   },
   {
     id: 'beach-05', name: 'Praia Limpa', biome: 'Costa tropical',
@@ -118,7 +118,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [],
     decor: [{ x: 70, y: 140, tile: 'f05_hut' }, { x: 24, y: 205, tile: 'p05_ring' }],
-    walkers: ['roach', 'crab'], flyers: [], materials: ['plastico', 'vidro', 'metal', 'papel', 'restos'], bin: 'p05_bin',
+    walkers: ['roach', 'crab'], flyers: [], materials: ['plastico'], bin: 'p05_bin',
   },
   {
     id: 'desert-06', name: 'Deserto', biome: 'Cânions e cactos',
@@ -135,7 +135,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [],
     decor: [{ x: 178, y: 204, tile: 'p06_cactus', hazard: true }],
-    walkers: ['spider', 'roach', 'lizard'], flyers: [], materials: ['plastico', 'metal', 'vidro', 'papel', 'tinta'], bin: 'p06_bin',
+    walkers: ['spider', 'roach', 'lizard'], flyers: [], materials: ['papel'], bin: 'p06_bin',
   },
   {
     id: 'metro-07', name: 'Metrópole Sustentável', biome: 'Centro metropolitano',
@@ -150,7 +150,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [{ x: 124, top: 168, bottom: 222 }],
     decor: [],
-    walkers: ['armor', 'rat'], flyers: [], materials: ['plastico', 'metal', 'vidro', 'eletronico', 'bateria'], bin: 'p07_bin',
+    walkers: ['armor', 'rat'], flyers: [], materials: ['vidro'], bin: 'p07_bin',
   },
   {
     id: 'planet-08', name: 'Planeta Crisoverde', biome: 'Eco-mundo futurista',
@@ -165,7 +165,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [],
     decor: [],
-    walkers: ['mutant', 'armor', 'alien'], flyers: [], materials: ['plastico', 'metal', 'vidro', 'eletronico', 'bateria', 'tinta'], bin: 'p08_bin',
+    walkers: ['mutant', 'armor', 'alien'], flyers: [], materials: ['metal'], bin: 'p08_bin',
   },
   ...islandLayouts,
 ];

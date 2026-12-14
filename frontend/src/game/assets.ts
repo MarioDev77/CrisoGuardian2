@@ -183,6 +183,8 @@ export class Assets {
   islandLayers = new Map<number, Record<string,HTMLImageElement>>();
   /** Coletores com pictograma, gerados como sprites PNG com transparência. */
   recyclingBins = new Map<string, HTMLImageElement>();
+  /** Atlas PNG RGBA de 16 resíduos, gerado no ChatGPT e fatiado diretamente no drawImage. */
+  recyclingWasteAtlas: HTMLImageElement | null = null;
   /** Tira PNG RGBA em quatro poses para o saco azul disparado pelos chefes. */
   private bossProjectile: HTMLImageElement | null = null;
   /** Portais e chefes exclusivos de cada bioma (fases 9–16), por índice de fase: assets/islands/<bioma>/{portal,boss}_custom.png. */
@@ -243,6 +245,7 @@ export class Assets {
       fetch('/assets/sprites/v2/actors.json').then((r) => r.json() as Promise<ActorManifest>),
       fetch('/assets/islands/catalog.json').then((r) => r.json() as Promise<{index:number;slug:string;layers:Record<string,string>}[]>),
     ]);
+    this.recyclingWasteAtlas = await loadImage('/assets/learning/recycling-waste-sprites.png').catch(() => null);
     this.atlas = atlas;
     this.spriteAtlasV2 = actorAtlas;
     this.actorMeta = actorMeta;
@@ -436,6 +439,17 @@ export class Assets {
     const t = this.tiles.get(name);
     const k = this.fit.get(name) ?? 1;
     return t ? { w: t.width * k, h: t.height * k } : { w: 0, h: 0 };
+  }
+
+  /** Desenha uma célula da arte original do ChatGPT; o atlas é apenas recortado, nunca redesenhado. */
+  drawRecyclingWaste(ctx: CanvasRenderingContext2D, spriteIndex: number, x: number, y: number, w = 52, h = 52): boolean {
+    const img = this.recyclingWasteAtlas;
+    if (!img) return false;
+    const index = ((Math.trunc(spriteIndex) % 16) + 16) % 16;
+    const cellW = img.width / 4, cellH = img.height / 4;
+    const sx = (index % 4) * cellW, sy = Math.floor(index / 4) * cellH;
+    ctx.drawImage(img, sx, sy, cellW, cellH, x - w / 2, y - h / 2, w, h);
+    return true;
   }
 
   /** Draws a frame with its anchor (feet / center) at world position x,y. */

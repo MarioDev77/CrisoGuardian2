@@ -378,21 +378,21 @@
     }
   ],
   "recyclingGoals": [
-    "fruta",
-    "restos",
-    "bateria",
-    "metal",
-    "vidro",
-    "tinta",
-    "eletronico",
     "plastico",
     "papel",
-    "bateria",
-    "eletronico",
-    "tinta",
-    "folhas",
     "vidro",
     "metal",
-    "bateria"
+    "plastico",
+    "papel",
+    "vidro",
+    "metal",
+    "plastico",
+    "papel",
+    "vidro",
+    "metal",
+    "plastico",
+    "papel",
+    "vidro",
+    "metal"
   ]
 }

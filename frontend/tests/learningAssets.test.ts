@@ -23,4 +23,12 @@ describe('assets educativos gerados', () => {
     expect(data.readUInt32BE(20)).toBe(1536);
     expect(data[25]).toBe(6);
   });
+
+  it('inclui o atlas real de resíduos em PNG RGBA 4×4', () => {
+    const data = png('recycling-waste-sprites.png');
+    expect(data.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    expect(data.readUInt32BE(16)).toBe(1229);
+    expect(data.readUInt32BE(20)).toBe(1280);
+    expect(data[25]).toBe(6);
+  });
 });

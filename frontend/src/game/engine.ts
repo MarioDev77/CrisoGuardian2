@@ -11,7 +11,7 @@ import { actionForCode, DIFFICULTY, getSettings, QUALITY, subscribeSettings, typ
 import { ENEMIES, WASTE_VALUE, type Bin, type Boss, type Enemy, type EnemySpec, type FloatText, type Particle, type Pickup, type Player, type Rect, type Shot, type Sludge, type Body } from './entities';
 import type { CharacterId } from '../app/catalog';
 import { recyclingTipFor } from './recyclingLearning';
-import { MATERIAL_LABELS, recyclingGoalFor } from './recyclingGoals';
+import { MATERIAL_LABELS, recyclingGoalFor, recyclingMissionFor } from './recyclingGoals';
 
 export type Control = 'left' | 'right' | 'jump' | 'shoot' | 'special' | 'up' | 'down';
 export interface LevelResult { coins: number; score: number; materials: number; totalMaterials: number; hpLeft: number; time: number; collectibles: { id: string; type: 'coin' | 'material'; material?: string }[]; deliveries: { id: string; material: string }[] }
@@ -46,7 +46,9 @@ export class Engine {
 
   private p!: Player;
   private recyclingGoal: ReturnType<typeof recyclingGoalFor>;
+  private recyclingMission = recyclingMissionFor(0);
   private deliveries: LevelResult['deliveries'] = [];
+  private missionWasteRequired = new Set<string>();
   private bossWasteRequired = new Set<string>();
   private enemies: Enemy[] = []; private boss: Boss | null = null; private bossBlocked = false;
   private pickups: Pickup[] = []; private bins: Bin[] = [];
@@ -68,6 +70,7 @@ export class Engine {
 
   constructor(private canvas: HTMLCanvasElement, private assets: Assets, private levelIndex: number, private cb: EngineCallbacks, private appearance: PlayerAppearance = { character: 'crisoman', skinId: 'skin-crisoman-verde', petId: null }) {
     this.recyclingGoal = recyclingGoalFor(levelIndex);
+    this.recyclingMission = recyclingMissionFor(levelIndex);
     this.ctx = canvas.getContext('2d')!;
     this.assets.setLevel?.(levelIndex);
     this.reset();
@@ -99,7 +102,7 @@ export class Engine {
     this.safe = { x: this.p.x, y: this.p.y, t: 0 };
     this.anim.reset(); this.interactT = 0; this.collectT = 0; this.petCollectT = 0; this.shotPending = false;
     this.fallCount = 0; this.enemies = []; this.pickups = []; this.bins = []; this.shots = []; this.sludge = []; this.parts = []; this.texts = [];
-    this.coins = 0; this.score = 0; this.materials = 0; this.runCollectibles = []; this.deliveries = []; this.bossWasteRequired = new Set(); this.sinceBin = 0; this.taughtMaterials = new Set(); this.time = 0; this.ended = false; this.boss = null; this.win = null; this.introT = getSettings().introAnim ? 0 : 99; this.portalSpin = 0;
+    this.coins = 0; this.score = 0; this.materials = 0; this.totalMaterials = 0; this.runCollectibles = []; this.deliveries = []; this.missionWasteRequired = new Set(); this.bossWasteRequired = new Set(); this.sinceBin = 0; this.taughtMaterials = new Set(); this.time = 0; this.ended = false; this.boss = null; this.win = null; this.introT = getSettings().introAnim ? 0 : 99; this.portalSpin = 0;
     for (const s of w.walkers) {
       const sp = ENEMIES[s.type];
       // nasce dentro da faixa de patrulha e nunca dentro de caixa (se sobrepor, empurra para o lado livre mais próximo)
@@ -112,7 +115,7 @@ export class Engine {
       this.enemies.push({ id: this.nextId++, kind: s.type, x: wx, y: s.y - sp.h, w: sp.w, h: sp.h, vx: 0, vy: 0, onGround: true, hp: Math.max(1, Math.round(sp.hp * df.enemyHp)), maxHp: Math.max(1, Math.round(sp.hp * df.enemyHp)), dir: Math.random() < 0.5 ? 1 : -1, minX: mnX, maxX: mxX, baseY: s.y, t: Math.random() * 5, hurt: 0, dying: 0, chasing: false, attacking: 0, turnCd: 0, ...initAi(Math.random, s.type) });
     }
     for (const c of w.coins) this.pickups.push({ id: this.nextId++, type: 'coin', sprite: 'it_moeda', value: 'coin', x: c.x - 14, y: c.y - 14, w: 28, h: 28, taken: false, phase: Math.random() * 6, spawnKey: `coin:${Math.round(c.x)}:${Math.round(c.y)}` });
-    for (const c of w.waste) { this.pickups.push({ id: this.nextId++, type: 'waste', sprite: 'it_' + c.type, value: c.type, x: c.x - 18, y: c.y - 18, w: 36, h: 36, taken: false, phase: Math.random() * 6, spawnKey: `material:${c.type}:${Math.round(c.x)}:${Math.round(c.y)}` }); this.totalMaterials++; }
+    for (const [index, c] of w.waste.entries()) { const spawnKey = `material:${this.levelIndex}:${index}:${c.type}`; this.missionWasteRequired.add(spawnKey); this.pickups.push({ id: this.nextId++, type: 'waste', sprite: 'it_' + c.type, value: c.type, x: c.x - 18, y: c.y - 18, w: 36, h: 36, taken: false, phase: Math.random() * 6, spawnKey }); this.totalMaterials++; }
     for (const c of w.powers) this.pickups.push({ id: this.nextId++, type: 'power', sprite: 'it_' + c.type, value: c.type, x: c.x - 20, y: c.y - 20, w: 40, h: 40, taken: false, phase: Math.random() * 6 });
     for (const b of w.bins) {
       const sprite = this.assets.has(`recycle-bin-${this.recyclingGoal}`) ? `recycle-bin-${this.recyclingGoal}` : w.layout.bin;
@@ -463,8 +466,7 @@ export class Engine {
 
   private recycleGoalComplete(): boolean {
     const delivered = new Set(this.deliveries.map((delivery) => delivery.id));
-    return this.deliveries.some((delivery) => delivery.material === this.recyclingGoal && !this.bossWasteRequired.has(delivery.id))
-      && [...this.bossWasteRequired].every((id) => delivered.has(id));
+    return [...this.missionWasteRequired, ...this.bossWasteRequired].every((id) => delivered.has(id));
   }
 
   private updatePickups(): void {
@@ -494,16 +496,17 @@ export class Engine {
         if (p.hp < p.maxHp) p.hp++;
         this.float(b.x + b.w / 2, b.y - 10, `♻ CHECKPOINT +${bonus + 50}`, '#9dffb0'); this.spawnParts(b.x + b.w / 2, b.y + 20, '#7dff9a', 14, 220);
       }
-      if (!this.recycleGoalComplete()) {
-        const target = this.runCollectibles.find((item) => item.type === 'material' && item.material === this.recyclingGoal && !this.deliveries.some((delivery) => delivery.id === item.id));
-        if (target) {
-          this.deliveries.push({ id: target.id, material: this.recyclingGoal });
-          this.say(this.recycleGoalComplete() ? `${MATERIAL_LABELS[this.recyclingGoal]} separado! Área limpa. Portal liberado!` : `${MATERIAL_LABELS[this.recyclingGoal]} separado! Continue limpando e entregando.`, 3);
-          this.float(b.x + b.w / 2, b.y - 28, '♻ SEPARAÇÃO CORRETA!', '#9dffb0');
-          this.spawnParts(b.x + b.w / 2, b.y + 20, '#7dff9a', 18, 250);
-        } else {
-          this.say(`Colete ${MATERIAL_LABELS[this.recyclingGoal]} e entregue nesta lixeira.`, 2.4);
-        }
+      const deliveredIds = new Set(this.deliveries.map((delivery) => delivery.id));
+      const targets = this.runCollectibles.filter((item) => item.type === 'material' && item.material === this.recyclingGoal && !deliveredIds.has(item.id));
+      if (targets.length) {
+        this.deliveries.push(...targets.map((item) => ({ id: item.id, material: this.recyclingGoal })));
+        const requiredCount = this.missionWasteRequired.size + this.bossWasteRequired.size;
+        const deliveredCount = this.deliveries.length;
+        this.say(this.recycleGoalComplete() ? 'Missão completa! Todos os resíduos foram separados. Portal liberado!' : `${targets.length} ${MATERIAL_LABELS[this.recyclingGoal]} separado(s). ${deliveredCount}/${requiredCount}; continue limpando e entregando.`, 3);
+        this.float(b.x + b.w / 2, b.y - 28, '♻ SEPARAÇÃO CORRETA!', '#9dffb0');
+        this.spawnParts(b.x + b.w / 2, b.y + 20, '#7dff9a', 18, 250);
+      } else if (!this.recycleGoalComplete()) {
+        this.say(`Colete ${this.recyclingMission.name} e leve à lixeira com o símbolo correspondente.`, 2.4);
       }
     }
   }
@@ -719,7 +722,7 @@ export class Engine {
       if (q.taken || !vis(q.x, q.w)) continue; const bob = Math.sin(this.t * 3 + q.phase) * 5;
       const sc = q.type === 'coin' ? 0.62 : q.type === 'waste' ? 0.72 : 0.9;
       if (q.type !== 'coin') { const gy = this.groundBelow(q.x + q.w / 2, q.y + q.h); if (gy !== null) this.shadow(q.x + q.w / 2, gy, 17, 0.55, gy - (q.y + q.h + bob)); }
-      a.draw(ctx, q.sprite, q.x + q.w / 2, q.y + q.h / 2 + bob, { scale: sc, anchor: 'center' });
+      if (q.type === 'waste' && !a.drawRecyclingWaste?.(ctx, this.recyclingMission.spriteIndex, q.x + q.w / 2, q.y + q.h / 2 + bob, 52, 52)) a.draw(ctx, q.sprite, q.x + q.w / 2, q.y + q.h / 2 + bob, { scale: sc, anchor: 'center' });
     }
     for (const e of this.enemies) {
       if (!vis(e.x, e.w)) continue; const sp = ENEMIES[e.kind]; const name = this.enemyFrame(e);
@@ -745,7 +748,7 @@ export class Engine {
       const angle = this.t * 2.2 * (s.vx >= 0 ? 1 : -1);
       if (this.assets.drawBossProjectile(ctx, frame, s.x, s.y, 42, angle)) continue;
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(this.t * 5 * (s.vx >= 0 ? 1 : -1));
-      a.draw(ctx, `it_${this.recyclingGoal}`, 0, 0, { scale: 0.72, anchor: 'center' }); ctx.restore();
+      if (!a.drawRecyclingWaste?.(ctx, this.recyclingMission.spriteIndex, 0, 0, 48, 48)) a.draw(ctx, `it_${this.recyclingGoal}`, 0, 0, { scale: 0.72, anchor: 'center' }); ctx.restore();
     }
     // player
     const p = this.p; const pf = this.playerFrame(); this.lastPF = pf;
@@ -947,11 +950,11 @@ export class Engine {
     // level name
     ctx.font = '800 15px system-ui'; const nm = `${this.levelIndex + 1} · ${this.world.layout.name.toUpperCase()}`; const nw = ctx.measureText(nm).width + 40;
     this.pill(VIEW_W / 2 - nw / 2, 10, nw, 34); ctx.fillStyle = '#eaffdf'; ctx.textAlign = 'center'; ctx.fillText(nm, VIEW_W / 2, 32);
-    const baseDelivered = this.deliveries.some((delivery) => delivery.material === this.recyclingGoal && !this.bossWasteRequired.has(delivery.id)) ? 1 : 0;
-    const deliveredBossWaste = [...this.bossWasteRequired].filter((id) => this.deliveries.some((delivery) => delivery.id === id)).length;
-    const requiredDeliveries = 1 + this.bossWasteRequired.size;
-    const deliveredCount = baseDelivered + deliveredBossWaste;
-    const goalText = `MISSÃO: ${MATERIAL_LABELS[this.recyclingGoal].toUpperCase()} · ${deliveredCount}/${requiredDeliveries} ENTREGUE`;
+    const deliveredIds = new Set(this.deliveries.map((delivery) => delivery.id));
+    const requiredIds = [...this.missionWasteRequired, ...this.bossWasteRequired];
+    const requiredDeliveries = requiredIds.length;
+    const deliveredCount = requiredIds.filter((id) => deliveredIds.has(id)).length;
+    const goalText = `MISSÃO: ${MATERIAL_LABELS[this.recyclingGoal].toUpperCase()} · ${deliveredCount}/${requiredDeliveries} ENTREGUES`;
     this.pill(VIEW_W / 2 - 176, 47, 352, 27); ctx.font = '800 13px system-ui'; ctx.fillStyle = deliveredCount >= requiredDeliveries ? '#9dffb0' : '#fff1a8'; ctx.textAlign = 'center'; ctx.fillText(goalText, VIEW_W / 2, 66);
     // stats (right)
     this.pill(VIEW_W - 330, 10, 196, 54);

@@ -7,7 +7,7 @@ import { recyclingGoalFor } from '../src/game/recyclingGoals';
 class FakeAssets { scenes = new Map(); tiles = new Map(); meta = {}; size() { return { w: 48, h: 40 }; } src() { return null; } has() { return true; } draw() { /* */ } region() { /* */ } }
 interface Body { x: number; y: number; w: number; h: number; vx: number; vy: number; onGround: boolean }
 interface I {
-  update(dt: number): void; restart(): void; ended: boolean; keys: Record<string, boolean>; p: Body & { hp: number; inv: number; dieT: number }; enemies: (Body & { dying: number })[]; deliveries: { id: string; material: string }[]; boss: { state: string } | null;
+  update(dt: number): void; restart(): void; ended: boolean; keys: Record<string, boolean>; p: Body & { hp: number; inv: number; dieT: number }; enemies: (Body & { dying: number })[]; deliveries: { id: string; material: string }[]; missionWasteRequired: Set<string>; boss: { state: string } | null;
   world: { width: number; surfaces: { x: number; y: number; w: number; h: number; solid: boolean; top: number }[] };
 }
 /** Gerador pseudo-aleatório determinístico (mulberry32). */
@@ -32,7 +32,7 @@ describe('fuzz de colisão (11 fases, entradas aleatórias)', () => {
       let worstP = 0, worstE = 0, outside = 0, nan = 0, held = 0, wins = 0;
       vi.spyOn(Math, 'random').mockImplementation(rng(4242 + lvl)); // o motor sorteia chefe/inimigos: sem isso o resultado variava entre execuções
       for (let seed = 0; seed < 6; seed++) {
-        const e = make(lvl); const r = rng(1000 + lvl * 17 + seed); e.p.hp = 99999; e.deliveries = [{ id: 'material:test', material: recyclingGoalFor(lvl) }]; if (e.boss) e.boss.state = 'dead';
+        const e = make(lvl); const r = rng(1000 + lvl * 17 + seed); e.p.hp = 99999; e.deliveries = [...e.missionWasteRequired].map((id) => ({ id, material: recyclingGoalFor(lvl) })); if (e.boss) e.boss.state = 'dead';
         for (let f = 0; f < 5000; f++) {
           if (e.ended) { wins++; e.restart(); e.p.hp = 99999; }
           if (f % 20 === 0) { e.keys.left = r() < 0.35; e.keys.right = r() < 0.6; e.keys.jump = r() < 0.5; e.keys.down = r() < 0.08; e.keys.shoot = r() < 0.3; }
