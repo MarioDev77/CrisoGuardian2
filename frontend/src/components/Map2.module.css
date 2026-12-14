@@ -9,7 +9,7 @@
 .stats span{padding:8px 12px;border:1px solid #3a8f86;border-radius:99px;background:#082a33;font:800 13px system-ui;font-variant-numeric:tabular-nums}
 .nav{position:relative;z-index:2;display:flex;gap:8px;margin:2px 0 6px}
 .banner{position:relative;z-index:2;margin:6px 0;padding:11px 16px;border:1px solid #b9ff7f;border-radius:14px;background:linear-gradient(90deg,#1b6a3a,#2d9a58);font-weight:800;animation:pop .6s both}
-.board{position:relative;z-index:1;flex:1 1 auto;min-height:clamp(380px,62vh,640px);margin:10px 0;border:1px solid #2f7f86;border-radius:24px;background:linear-gradient(180deg,#0b4a5a99,#052a3599),url('/assets/map/mapa.png') center/cover;box-shadow:inset 0 0 80px #0007,0 20px 50px #0005;overflow:hidden}
+.board{position:relative;z-index:1;flex:1 1 auto;min-height:clamp(380px,62vh,640px);margin:10px 0;border:1px solid #2f7f86;border-radius:24px;background:linear-gradient(180deg,#062d2866,#052a3544),url('/assets/map/mapa2.png') center/cover;box-shadow:inset 0 0 80px #0007,0 20px 50px #0005;overflow:hidden}
 .board:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,#7ff0d633,transparent 60%)}
 .trail{position:absolute;inset:0;width:100%;height:100%}
 .trailBase{fill:none;stroke:#ffffff33;stroke-width:5;stroke-dasharray:3 14;stroke-linecap:round;vector-effect:non-scaling-stroke}

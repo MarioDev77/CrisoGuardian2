@@ -662,8 +662,22 @@ export class Engine {
 
     // Fases 9–16 usam parallax em camadas. Cada faixa repete em espelho para evitar
     // costuras duras quando a câmera cruza o limite da imagem.
+    const customBackground = a.customIslandBackgrounds?.get(this.levelIndex);
     const layers=a.islandLayers?.get(this.levelIndex);
-    if (layers) {
+    if (customBackground) {
+      // A arte panorâmica não inclui personagens nem as antigas peças de cenário com silhuetas repetidas.
+      // Movimento lento e espelhamento mantêm o foco na rota jogável e evitam cortes bruscos.
+      const iw = Math.max(1, customBackground.width * VIEW_H / Math.max(1, customBackground.height));
+      const offset = cam * 0.16, shift = ((offset % iw) + iw) % iw, firstTile = Math.floor(offset / iw);
+      let tile = 0;
+      for (let x = -shift; x < VIEW_W; x += iw, tile++) {
+        const mirror = ((firstTile + tile) % 2 + 2) % 2 === 1;
+        ctx.save();
+        if (mirror) { ctx.translate(x + iw + 0.5, 0); ctx.scale(-1, 1); ctx.drawImage(customBackground, 0, 0, iw + 0.5, VIEW_H); }
+        else ctx.drawImage(customBackground, x - 0.5, 0, iw + 1, VIEW_H);
+        ctx.restore();
+      }
+    } else if (layers) {
       // O recorte near do manguezal/copas/vulcão é uma faixa de ilhas suspensas com
       // borda reta no arquivo-fonte; sobre a copa principal ela parece um retângulo.
       // Mantemos céu, distância e plano médio (o cenário continua completo) e não
@@ -929,7 +943,14 @@ export class Engine {
     const heroDrawn = !!(gl && (a.drawHero?.(ctx, 'grande_lixo', '', gl.anim, gl.index, 0, 0, { flip: b.dir > 0 ? false : true }) ?? false));
     // chefe exclusivo do bioma (Vulcão Verde): respira, balança ao andar e acompanha a pose de ataque por escala/inclinação
     const bob = st === 'dead' ? 0 : Math.sin(t * 4) * 2;
-    if (!heroDrawn && !(a.drawIslandBoss?.(ctx, this.levelIndex, 0, bob, 0.84, b.dir < 0 ? false : true) ?? false)) a.draw(ctx, name, 0, 0, { scale: 2.1, flip: b.dir > 0 ? false : true });
+    const bossFrame = b.hurt > 0 ? 14 : st === 'dead' ? 15 : st === 'windup'
+      ? b.atk === 'spit' ? 12 : b.atk === 'leap' ? 8 + Math.floor(b.stateT * 7) % 2 : 4 + Math.floor(b.stateT * 7) % 2
+      : st === 'charge' ? 6 + Math.floor(b.stateT * 14) % 2
+      : st === 'leap' ? 10
+      : st === 'spit' ? 13
+      : st === 'recover' ? (b.atk === 'leap' ? 11 : Math.floor(t * 2) % 2)
+      : Math.abs(b.vx) > 10 ? 2 + Math.floor(t * 8) % 2 : Math.floor(t * 2) % 2;
+    if (!heroDrawn && !(a.drawIslandBoss?.(ctx, this.levelIndex, 0, bob, 0.7, b.dir < 0 ? false : true, bossFrame) ?? false)) a.draw(ctx, name, 0, 0, { scale: 2.1, flip: b.dir > 0 ? false : true });
     ctx.restore();
   }
 

@@ -227,6 +227,19 @@ function partsFor(I) {
   const br = (x, y, w) => ({ x, y, w, kind: 'bridge', tile: b });
   const crates = (x, w, rows = 1) => ({ x, y: 220, w, kind: 'crates', tile: c, rows });
   const dec = (x, n, sc = 1) => ({ x, y: 220, tile: n === 0 ? `${P}_prop` : n === 1 ? `${P}_prop2` : n === 2 ? `${P}_prop3` : `${P}_animal`, scale: sc });
+  if (I.n === 11) {
+    // Percurso mais legível do Vulcão Verde: chão contínuo em todas as telas,
+    // plataformas baixas alternadas e sem sprite de animal estático no cenário.
+    const platform = (x, y, w) => ({ x, y, w, kind: 'plat', tile: l });
+    const bridge = (x, y, w) => ({ x, y, w, kind: 'bridge', tile: b });
+    return [
+      { surfaces: [gr(0, 357), platform(58, 180, 76), bridge(214, 164, 82)], ladders: [], decor: [dec(38, 0, 0.9), dec(310, 2, 0.8)] },
+      { surfaces: [gr(0, 357), platform(112, 176, 82), platform(246, 158, 76)], ladders: [], decor: [dec(40, 1, 0.85), dec(321, 0, 0.8)] },
+      { surfaces: [gr(0, 357), bridge(72, 168, 82), platform(206, 178, 74)], ladders: [], decor: [dec(42, 2, 0.9), dec(314, 1, 0.8)] },
+      { surfaces: [gr(0, 357), platform(88, 178, 78), bridge(231, 160, 80)], ladders: [], decor: [dec(38, 1, 0.85), dec(318, 2, 0.8)] },
+      { surfaces: [gr(0, 357), platform(56, 180, 78), platform(160, 166, 82), bridge(270, 176, 70)], ladders: [], decor: [dec(34, 0, 0.8), dec(315, 2, 0.8)] },
+    ];
+  }
   // jitter calculado uma única vez por ponto de emenda (assim o chão sempre fecha em 357)
   const e1 = j(140, 12), e2 = j(176, 10), f1 = j(96, 10), f2 = j(132, 8), f3 = j(268, 8), h1 = j(120, 10), h2 = j(158, 8);
   const A = { surfaces: [gr(0, 357), pl(j(86, 14), 176, 62), br(j(214, 14), 150, 68)], ladders: [], decor: [dec(52, 0, 1.05), dec(310, 2, 0.9), dec(190, 3, 0.55)] };
@@ -274,7 +287,7 @@ fs.writeFileSync(cd, JSON.stringify(cat, null, 2) + '\n');
 fs.writeFileSync('../backend/catalog-data.json', JSON.stringify(cat, null, 2) + '\n'); // cópia usada quando só a pasta backend/ é publicada
 
 // layouts (arquivo gerado) e configs de nível
-const lay = ISLANDS.map((I) => { const parts = partsFor(I); return `  {\n    id: '${I.id}', name: '${I.name}', biome: '${I.biome}', objective: '${I.objective}', sceneH: 238, screens: 5, accent: '${I.pal.accent}',${I.boss ? ' boss: true,' : ''}\n    surfaces: [], ladders: [], decor: [],\n    parts: ${JSON.stringify(parts)},\n    walkers: ${JSON.stringify([I.ownWalker, I.walkers[0]])}, flyers: ${JSON.stringify([I.ownFlyer, I.flyers[0]])}, materials: ${JSON.stringify(I.materials)}, bin: '${I.p}_bin',\n  },`; }).join('\n');
+const lay = ISLANDS.map((I) => { const parts = partsFor(I); return `  {\n    id: '${I.id}', name: '${I.name}', biome: '${I.biome}', objective: '${I.objective}', sceneH: 238, screens: 5, accent: '${I.pal.accent}',${I.boss ? ' boss: true,' : ''}\n    surfaces: [], ladders: [], decor: [],\n    parts: ${JSON.stringify(parts)},\n    walkers: ${JSON.stringify([I.ownWalker, I.walkers[0]])}, flyers: ${JSON.stringify(I.flyers)}, materials: ${JSON.stringify(I.materials)}, bin: '${I.p}_bin',\n  },`; }).join('\n');
 fs.writeFileSync('src/game/levels/islandLayouts.ts', `// GERADO por tools/build_island_kits.mjs — não edite à mão.\nimport type { Layout } from './layouts';\nexport const islandLayouts: Layout[] = [\n${lay}\n];\n`);
 const cfgs = ISLANDS.map((I) => `  { ...forestConfig, id:'${I.id}', name:'${I.name}', biome:'${I.biome}', worldWidth:${I.worldWidth}, palette:{sky:'${I.pal.sky}',canopy:'${I.pal.mid}',ground:'${I.pal.ground}',accent:'${I.pal.accent}'}, objective:'${I.objective}' },`).join('\n');
 fs.writeFileSync('src/game/levels/islandConfigs.ts', `// GERADO por tools/build_island_kits.mjs — não edite à mão.\nimport type { LevelConfig } from './levelTypes';\nimport { forestConfig } from './forestConfig';\nexport const islandConfigs: LevelConfig[] = [\n${cfgs}\n];\n`);

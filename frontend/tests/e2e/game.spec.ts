@@ -110,6 +110,42 @@ test('fase 8 inicia no navegador e responde a movimento e habilidade', async ({ 
   await expect(page.getByRole('heading', { name: 'Você foi derrotado' })).toHaveCount(0);
 });
 
+test('Mapa 2 e fase 11 carregam os novos assets e a rota responde no navegador', async ({ page }) => {
+  const failedRequests: string[] = [];
+  const failedAssetResponses: string[] = [];
+  const pageErrors: string[] = [];
+  page.on('requestfailed', (request) => failedRequests.push(request.url()));
+  page.on('response', (response) => { if (/background_custom\.png|boss_animations\.png/.test(response.url()) && response.status() !== 200) failedAssetResponses.push(`${response.status()} ${response.url()}`); });
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('crisoverde-rust-progress-v2', JSON.stringify({ unlocked: 11, stars: Array(16).fill(0), coins: 0, best: Array(16).fill(0) }));
+    localStorage.setItem('crisoguardian-settings-v1', JSON.stringify({ difficulty: 'easy', autoFire: false, introAnim: false }));
+  });
+  await page.goto('/');
+  await seedPlayer(page, undefined, { unlocked: 11, stars: Array(16).fill(0), best: Array(16).fill(0) });
+  await page.reload();
+  await startMap(page);
+  await page.getByRole('button', { name: /Abrir Mapa 2/ }).click();
+  await expect(page.getByRole('heading', { name: 'Ilhas do Amanhã' })).toBeVisible();
+  await expect(page.locator('section[class*="board"]')).toHaveCSS('background-image', /mapa2\.png/);
+  await page.getByRole('button', { name: /Fase 11: Vulcão Verde/ }).click();
+  await expect(page.getByRole('heading', { name: 'Cada material tem seu coletor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ver missão da fase' }).click();
+  await page.getByRole('button', { name: 'Entendi, vamos jogar!' }).click();
+  await expect(page.getByRole('img', { name: /fase 11, Vulcão Verde/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await expect.poll(() => page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL().length)).toBeGreaterThan(100_000);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Pausado' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect.poll(() => failedRequests.filter((url) => /background_custom\.png|boss_animations\.png/.test(url))).toEqual([]);
+  expect(failedAssetResponses).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
 test('mapa oferece lobby, loja e reciclagem separados; fase inicia direto',async({page})=>{
  await page.goto('/');await startMap(page);await openLobby(page);await expect(page.getByRole('img',{name:/Crisoman, skin/})).toBeVisible();await page.getByRole('button',{name:'← Fases'}).click();
  await openShop(page);await page.getByRole('button',{name:'Pets'}).click();await expect(page.getByRole('button',{name:'Comprar Turtix'})).toBeDisabled();await page.getByRole('button',{name:'← Fases'}).click();

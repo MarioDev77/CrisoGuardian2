@@ -181,6 +181,8 @@ export class Assets {
   /** Portal de saída (anel de pedra + vórtice + feixe + símbolo): atlas em public/assets/portal. */
   portal: { img: HTMLImageElement; frames: Record<string, { x: number; y: number; w: number; h: number }>; hole: { x: number; y: number; w: number; h: number } } | null = null;
   islandLayers = new Map<number, Record<string,HTMLImageElement>>();
+  /** Cenário panorâmico gerado no ChatGPT para a fase 11. */
+  customIslandBackgrounds = new Map<number, HTMLImageElement>();
   /** Coletores com pictograma, gerados como sprites PNG com transparência. */
   recyclingBins = new Map<string, HTMLImageElement>();
   /** Atlas RGBA gerado no ChatGPT: vermelho/plástico, azul/papel, amarelo/metal e verde/vidro. */
@@ -192,6 +194,8 @@ export class Assets {
   /** Portais e chefes exclusivos de cada bioma (fases 9–16), por índice de fase: assets/islands/<bioma>/{portal,boss}_custom.png. */
   private islandPortals = new Map<number, HTMLImageElement>();
   private islandBosses = new Map<number, HTMLImageElement>();
+  /** Atlas PNG RGBA de animação do chefe do Vulcão Verde (4×4 poses). */
+  private islandBossAnimations = new Map<number, HTMLImageElement>();
   private curLevel = -1;
   meta: Record<string, Frame> = {};
   tiles = new Map<string, HTMLImageElement>();
@@ -313,6 +317,12 @@ export class Assets {
       };
       // chefe próprio só existe em Vulcão Verde e Guardião do Planeta: não pede os outros (evita 404 no console)
       await Promise.all([PORTAL_ISLANDS.has(island.slug) ? optional('portal_custom.png', this.islandPortals) : Promise.resolve(), BOSS_ISLANDS.has(island.slug) ? optional('boss_custom.png', this.islandBosses) : Promise.resolve()]);
+      if (island.slug === 'vulcao') {
+        await Promise.all([
+          optional('background_custom.png', this.customIslandBackgrounds),
+          optional('boss_animations.png', this.islandBossAnimations),
+        ]);
+      }
     }));
     await animalsReady;
   }
@@ -428,7 +438,16 @@ export class Assets {
   }
   /** Chefe exclusivo do bioma (fase 11), arte única animada por código no motor. Devolve false se a fase não tiver chefe próprio. */
   hasIslandBoss(levelIndex: number): boolean { return this.islandBosses.has(levelIndex); }
-  drawIslandBoss(ctx: CanvasRenderingContext2D, levelIndex: number, x: number, y: number, scale: number, flip: boolean): boolean {
+  drawIslandBoss(ctx: CanvasRenderingContext2D, levelIndex: number, x: number, y: number, scale: number, flip: boolean, frame = 0): boolean {
+    const atlas = this.islandBossAnimations.get(levelIndex);
+    if (atlas && atlas.width >= 4 && atlas.height >= 4) {
+      const cols = 4, rows = 4, fw = atlas.width / cols, fh = atlas.height / rows;
+      const i = ((Math.floor(frame) % (cols * rows)) + cols * rows) % (cols * rows);
+      const sw = fw * scale, sh = fh * scale;
+      ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(atlas, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh, -sw / 2, -sh + 6, sw, sh);
+      ctx.restore(); return true;
+    }
     const img = this.islandBosses.get(levelIndex); if (!img) return false;
     ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
     ctx.drawImage(img, -128 * scale, -240 * scale, img.width * scale, img.height * scale);
