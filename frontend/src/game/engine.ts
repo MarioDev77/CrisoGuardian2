@@ -67,6 +67,8 @@ export class Engine {
   private unsubSettings: () => void;
   /** FPS medido (média de ~0,5 s) para o contador opcional da tela. */
   private fps = 0; private fpsFrames = 0; private fpsT = 0;
+  /** Camadas de iluminação pré-renderizadas; evita recriar gradientes e rasterizar suas paradas a cada quadro. */
+  private gradeLayers: { key: string; light: HTMLCanvasElement; vignette: HTMLCanvasElement } | null = null;
   /** Largura lógica da câmera: acompanha a proporção da tela para preencher tudo na horizontal. */
   private vw = BASE_VIEW_W;
 
@@ -589,16 +591,29 @@ export class Engine {
   /** Grade final por cima do mundo: vinheta e luz suave na cor do cenário, ligando fundo e objetos num só quadro. */
   private drawGrade(): void {
     const ctx = this.ctx; const cw = this.canvas.width, ch = this.canvas.height; const { shadow, light, haze } = this.assets.look;
+    const key = `${cw}x${ch}|${shadow.map((v) => v | 0).join(',')}|${light.map((v) => v | 0).join(',')}|${haze.map((v) => v | 0).join(',')}`;
+    if (!this.gradeLayers || this.gradeLayers.key !== key) {
+      const lightLayer = document.createElement('canvas'); lightLayer.width = cw; lightLayer.height = ch;
+      const lightCtx = lightLayer.getContext('2d');
+      const vignetteLayer = document.createElement('canvas'); vignetteLayer.width = cw; vignetteLayer.height = ch;
+      const vignetteCtx = vignetteLayer.getContext('2d');
+      if (!lightCtx || !vignetteCtx) return;
+      const lg = lightCtx.createLinearGradient(0, 0, 0, ch);
+      lg.addColorStop(0, `rgb(${light.map((v) => v | 0).join(',')})`);
+      lg.addColorStop(0.55, `rgb(${haze.map((v) => v | 0).join(',')})`);
+      lg.addColorStop(1, `rgb(${haze.map((v) => v | 0).join(',')})`);
+      lightCtx.fillStyle = lg; lightCtx.fillRect(0, 0, cw, ch);
+      const vg = vignetteCtx.createRadialGradient(cw / 2, ch * 0.55, Math.min(cw, ch) * 0.45, cw / 2, ch * 0.55, Math.hypot(cw, ch) * 0.62);
+      vg.addColorStop(0, `rgba(${shadow.map((v) => v | 0).join(',')},0)`);
+      vg.addColorStop(1, `rgba(${shadow.map((v) => v | 0).join(',')},0.2)`);
+      vignetteCtx.fillStyle = vg; vignetteCtx.fillRect(0, 0, cw, ch);
+      this.gradeLayers = { key, light: lightLayer, vignette: vignetteLayer };
+    }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // luz de cima, quente/fria conforme o céu da fase
     ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.16;
-    const lg = ctx.createLinearGradient(0, 0, 0, ch); lg.addColorStop(0, `rgb(${light.map((v) => v | 0).join(',')})`); lg.addColorStop(0.55, `rgb(${haze.map((v) => v | 0).join(',')})`); lg.addColorStop(1, `rgb(${haze.map((v) => v | 0).join(',')})`);
-    ctx.fillStyle = lg; ctx.fillRect(0, 0, cw, ch);
-    // vinheta
+    ctx.drawImage(this.gradeLayers.light, 0, 0);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    const vg = ctx.createRadialGradient(cw / 2, ch * 0.55, Math.min(cw, ch) * 0.45, cw / 2, ch * 0.55, Math.hypot(cw, ch) * 0.62);
-    vg.addColorStop(0, `rgba(${shadow.map((v) => v | 0).join(',')},0)`); vg.addColorStop(1, `rgba(${shadow.map((v) => v | 0).join(',')},0.2)`);
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(this.gradeLayers.vignette, 0, 0);
     ctx.restore();
   }
 
