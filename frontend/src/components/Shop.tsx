@@ -19,7 +19,7 @@ export default function Shop({ economy, unlocked, onPurchase, onEquip, onNavigat
 
   return <main className={s.screen}><div className={s.shell}>
     <HubHeader active="shop" economy={economy} unlocked={unlocked} onNavigate={onNavigate} onMap={onMap}/>
-    <div className={s.titleRow}><div><span className={s.kicker}>VISUAIS E COMPANHEIROS</span><h1>Loja</h1><p>Use suas moedas para desbloquear novos visuais e pets.</p></div><button type="button" className={s.quietButton} onClick={onMap}>← Escolher fase</button></div>
+    <div className={s.shopBanner}><div><span className={s.kicker}>CENTRAL DE PERSONALIZAÇÃO</span><h1>Loja do Guardião</h1><p>Novos visuais e companheiros para sua próxima aventura.</p></div><button type="button" className={s.quietButton} onClick={onMap}>← Escolher fase</button></div>
     <div className={s.shopLayout}>
       <aside className={`${s.panel} ${s.shopRail}`} aria-label="Categorias da loja"><div className={s.railLabel}>CATÁLOGO</div><button type="button" className={s.railButton} aria-label="Ver skins" aria-pressed={tab === 'skins'} onClick={() => setTab('skins')}><span>Skins</span><span>{SKINS.length}</span></button><button type="button" className={s.railButton} aria-label="Ver pets" aria-pressed={tab === 'pets'} onClick={() => setTab('pets')}><span>Pets</span><span>{PETS.length}</span></button>{tab === 'skins' && <><div className={s.railLabel}>PERSONAGEM</div><button type="button" className={s.railButton} aria-pressed={filter === 'crisoman'} onClick={() => setFilter('crisoman')}>Crisoman</button><button type="button" className={s.railButton} aria-pressed={filter === 'crisogirl'} onClick={() => setFilter('crisogirl')}>Crisogirl</button></>}</aside>
       <section className={`${s.panel} ${s.shopContent}`}>

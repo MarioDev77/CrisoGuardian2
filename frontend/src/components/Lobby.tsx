@@ -37,45 +37,15 @@ export default function Lobby({ economy, progress, onEconomy, onNavigate, onMap,
 
   return <main className={s.screen}><div className={s.shell}>
     <HubHeader active="lobby" economy={economy} unlocked={progress.unlocked} onNavigate={onNavigate} onMap={onMap}/>
-    <div className={s.titleRow}><div><span className={s.kicker}>CENTRAL DO GUARDIÃO</span><h1>Lobby</h1><p>Prepare seu equipamento e continue protegendo o planeta.</p></div><button type="button" className={s.quietButton} onClick={onMap}>Escolher fase <span aria-hidden="true">↗</span></button></div>
-
-    <div className={s.mainGrid}>
-      <section className={`${s.panel} ${s.hero}`} aria-label="Personagem selecionado">
-        <div className={s.characterStage}>
-          <div className={s.previewFrame} key={`${character}-${skin?.id}`}>
-            <div className={s.stageGlow} aria-hidden="true"/>
-            <CharacterPortrait character={character} skin={skin}/>
-            <div className={s.stagePad} aria-hidden="true"/>
-            {pet?.icon && <span className={s.petBadge}><img src={pet.icon} alt={`Pet equipado: ${pet.name}`}/></span>}
-          </div>
-        </div>
-        <div className={s.heroCopy}>
-          <span className={s.eyebrow}>SEU GUARDIÃO</span>
-          <h2>{name}</h2>
-          <div className={s.chips}><span className={s.chip}>🎽 {skin?.name ?? 'Visual padrão'}</span>{skin && <span className={`${s.chip} ${s.rarityChip}`} data-rarity={skin.rarity}>{skin.rarity}</span>}<span className={s.chip}>🐾 {pet ? pet.name : 'Sem pet'}</span></div>
-          <div className={s.pickerLabel}>Escolha seu personagem</div>
-          <div className={s.characterPicker} role="group" aria-label="Personagem">
-            {(['crisoman', 'crisogirl'] as CharacterId[]).map((id) => <button type="button" key={id} disabled={busy} aria-pressed={character === id} onClick={() => void update({ ...economy, character: id }, `${CHARACTER_NAME[id]} selecionado.`)}>
-              <img src={portraitFor(id, SKINS.find((x) => x.id === economy.equippedSkin[id]))} alt="" /><span>{CHARACTER_NAME[id]}</span>
-            </button>)}
-          </div>
-          <button type="button" className={s.primaryButton} onClick={onPlay}><span aria-hidden="true">▶</span> JOGAR <small>Fase {String(nextLevel).padStart(2, '0')}</small></button>
-        </div>
-      </section>
-
-      <aside className={s.sideColumn}>
-        <section className={`${s.panel} ${s.sideCard}`}><span className={s.eyebrow}>SUA JORNADA</span><h3>Progresso da aventura</h3>
-          <div className={s.statRow}><div className={s.statBox}><b>{progress.unlocked}<small>/{progress.stars.length}</small></b><span>Fases liberadas</span></div><div className={s.statBox}><b>⭐ {totalStars}</b><span>Estrelas</span></div><div className={s.statBox}><b>{economy.coins.toLocaleString('pt-BR')}</b><span>Moedas</span></div></div>
-          <div className={s.bar} aria-label={`${Math.round((progress.unlocked / progress.stars.length) * 100)}% das fases liberadas`}><i style={{ width: `${Math.min(100, (progress.unlocked / progress.stars.length) * 100)}%` }}/></div>
-        </section>
-        <section className={`${s.panel} ${s.sideCard}`}><span className={s.eyebrow}>MATERIAIS GUARDADOS</span><h3>Inventário reciclável <small>· {materials} itens</small></h3>
-          <div className={s.materialGrid}>{Object.entries(economy.materials).map(([mat, amount]) => <div className={s.materialStat} key={mat}><span className={s.materialIcon}><MaterialIcon material={mat}/></span><span><b>{amount}</b><small>{mat}</small></span></div>)}</div>
-          <div className={s.shortcuts}><button type="button" className={s.shortcut} onClick={onProgression}><span className={s.materialIcon}>✦</span><span><b>Habilidades e missões</b><small>Melhorias e evolução dos pets</small></span></button><button type="button" className={s.shortcut} onClick={() => onNavigate('recycle')}><span className={s.materialIcon}><MaterialIcon material="reciclagem"/></span><span><b>Reciclar materiais</b><small>Ver inventário e trocas</small></span></button></div>
-        </section>
-      </aside>
-    </div>
-
-    <div className={s.lowerGrid}>
+    <div className={s.lobbyBanner}><span className={s.kicker}>CENTRAL DO GUARDIÃO</span><h1>Pronto para a próxima aventura?</h1><p>Escolha seu guardião, equipe seu visual e continue protegendo o planeta.</p><button type="button" className={s.quietButton} onClick={onMap}>Ver mapa <span aria-hidden="true">↗</span></button></div>
+    <div className={s.showroom}>
+      <aside className={s.characterRail} aria-label="Escolher personagem"><span className={s.eyebrow}>SEU GUARDIÃO</span><h2>Quem vai nessa?</h2><p>Escolha quem vai liderar a missão.</p><div className={s.characterPicker} role="group" aria-label="Personagem">
+        {(['crisoman', 'crisogirl'] as CharacterId[]).map((id) => <button type="button" key={id} disabled={busy} aria-pressed={character === id} onClick={() => void update({ ...economy, character: id }, `${CHARACTER_NAME[id]} selecionado.`)}><img src={portraitFor(id, SKINS.find((x) => x.id === economy.equippedSkin[id]))} alt="" /><span><b>{CHARACTER_NAME[id]}</b><small>{id === 'crisoman' ? 'Guardião da natureza' : 'Protetora do amanhã'}</small></span><i aria-hidden="true">›</i></button>)}
+      </div><div className={s.currentGear}><span>VISUAL ATUAL</span><b>{skin?.name ?? 'Visual padrão'}</b><small>{pet ? `Companheiro: ${pet.name}` : 'Nenhum companheiro equipado'}</small></div><button type="button" className={s.textAction} onClick={() => onNavigate('shop')}>Explorar loja <span aria-hidden="true">↗</span></button></aside>
+      <section className={s.hero} aria-label={`Personagem selecionado: ${name}`}><div className={s.characterStage}><div className={s.previewFrame} key={`${character}-${skin?.id}`}><div className={s.stageGlow} aria-hidden="true"/><CharacterPortrait character={character} skin={skin}/><div className={s.stagePad} aria-hidden="true"/>{pet?.icon && <span className={s.petBadge}><img src={pet.icon} alt={`Pet equipado: ${pet.name}`}/></span>}</div></div><div className={s.heroIdentity}><span className={s.heroTag}>GUARDIÃO ECOLÓGICO</span><h2>{name}</h2><div className={s.chips}><span className={s.chip}>🎽 {skin?.name ?? 'Visual padrão'}</span>{skin && <span className={`${s.chip} ${s.rarityChip}`} data-rarity={skin.rarity}>{skin.rarity}</span>}<span className={s.chip}>🐾 {pet ? pet.name : 'Sem pet'}</span></div><button type="button" className={s.primaryButton} onClick={onPlay}><span aria-hidden="true">▶</span> JOGAR <small>Continuar · Fase {String(nextLevel).padStart(2, '0')}</small></button></div></section>
+      <aside className={s.journeyRail}><section className={s.journeyCard}><span className={s.eyebrow}>SUA JORNADA</span><h3>Progresso da aventura</h3><div className={s.statRow}><div className={s.statBox}><b>{progress.unlocked}<small>/{progress.stars.length}</small></b><span>Fases</span></div><div className={s.statBox}><b>⭐ {totalStars}</b><span>Estrelas</span></div><div className={s.statBox}><b>{economy.coins.toLocaleString('pt-BR')}</b><span>Moedas</span></div></div><div className={s.bar} aria-label={`${Math.round((progress.unlocked / progress.stars.length) * 100)}% das fases liberadas`}><i style={{ width: `${Math.min(100, (progress.unlocked / progress.stars.length) * 100)}%` }}/></div><button type="button" className={s.textAction} onClick={onMap}>Escolher fase <span aria-hidden="true">→</span></button></section>
+      <section className={s.journeyCard}><span className={s.eyebrow}>COLEÇÃO</span><h3>{materials} materiais guardados</h3><div className={s.collectionRow}>{Object.entries(economy.materials).filter(([, amount]) => amount > 0).slice(0, 4).map(([mat, amount]) => <span key={mat}><MaterialIcon material={mat}/><b>{amount}</b><small>{mat}</small></span>)}{materials === 0 && <p>Recolha materiais nas fases para começar sua coleção.</p>}</div><button type="button" className={s.textAction} onClick={() => onNavigate('recycle')}>Abrir reciclagem <span aria-hidden="true">→</span></button><button type="button" className={s.textAction} onClick={onProgression}>Habilidades e missões <span aria-hidden="true">→</span></button></section></aside>
+    </div>    <div className={s.lowerGrid}>
       <section className={`${s.panel} ${s.lowerCard} ${s.wide}`}><div className={s.cardHead}><div><h3>Skins de {name}</h3><p>Toque numa skin desbloqueada para equipar. As bloqueadas estão na Loja.</p></div><button type="button" className={s.quietButton} onClick={() => onNavigate('shop')}>Abrir Loja</button></div>
         <div className={s.gearGrid}>{mySkins.map((item) => { const owned = economy.owned.includes(item.id); return <button type="button" key={item.id} className={s.gearCard} data-locked={!owned} disabled={busy} aria-pressed={item.id === skin?.id} onClick={() => void equip(item.id)} style={{ ['--tone' as string]: item.palette }}>
           <span className={s.gearArt}><img src={portraitFor(character, item)} alt="" loading="lazy"/>{!owned && <i className={s.lock} aria-hidden="true">🔒</i>}{item.id === skin?.id && <i className={s.equipped}>EQUIPADA</i>}</span>

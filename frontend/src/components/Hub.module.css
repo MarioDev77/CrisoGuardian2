@@ -77,3 +77,57 @@
 @media(max-width:760px){.learningPanel{grid-template-columns:minmax(140px,.7fr) minmax(0,1.3fr);gap:12px;padding:13px}.learningBins img{height:190px}.materialLessons{grid-template-columns:1fr}.learningCompanions{gap:7px}.companionCard{padding:7px;gap:6px}.companionSprite{flex-basis:82px;width:82px;height:55px}.companionCard span{font-size:10px}}
 @media(max-width:520px){.learningPanel{grid-template-columns:1fr}.learningBins{grid-row:1;grid-template-columns:120px 1fr;align-items:center}.learningBins img{width:112px;height:136px}.learningBins p{text-align:left}.learningCopy{grid-row:2}.materialLessons{grid-template-columns:1fr 1fr}.learningCompanions{grid-row:3}.companionCard{display:grid;justify-items:center;text-align:center}.companionSprite{flex-basis:auto;width:110px;height:74px}}
 @media(prefers-reduced-motion:reduce){.companionSprite{animation:none;background-position:0 0}}
+
+/* Lobby + shop refresh: clear showroom hierarchy, original game art stays intact. */
+.showroomTopbar{margin-bottom:14px;border:1px solid #286342;border-radius:0 0 22px 22px;background:#041811f2}
+.lobbyBanner,.shopBanner{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 8px 21px}
+.lobbyBanner h1,.shopBanner h1{margin:4px 0;font-size:clamp(27px,3vw,40px);letter-spacing:-.04em}
+.lobbyBanner p,.shopBanner p{margin:0;color:#b5d1bd;font-size:13px}
+.showroom{display:grid;grid-template-columns:minmax(210px,.72fr) minmax(360px,1.45fr) minmax(250px,.82fr);gap:14px;align-items:stretch}
+.characterRail,.journeyCard{min-width:0;padding:19px;border:1px solid #39734d;border-radius:20px;background:linear-gradient(155deg,#0c3022f2,#071b15f2);box-shadow:0 14px 32px #0003}
+.characterRail h2{margin:8px 0 5px;font-size:23px;letter-spacing:-.04em}
+.characterRail>p{margin:0 0 17px;color:#aac8b2;font-size:12px;line-height:1.55}
+.characterPicker{display:grid;gap:9px;margin:0}
+.characterPicker button{display:grid;grid-template-columns:48px 1fr 18px;align-items:center;gap:9px;width:100%;padding:8px;border:1px solid #295b3e;border-radius:14px;background:#082116;color:#e8ffec;text-align:left}
+.characterPicker button span{display:grid;gap:3px}.characterPicker button b{font-size:12px}.characterPicker button small{color:#9bbca4;font-size:10px}.characterPicker button i{color:#9be87b;font-size:22px;font-style:normal}
+.characterPicker button img{width:48px;height:50px;object-fit:contain;border-radius:10px;background:radial-gradient(ellipse,#206c41,#092116)}
+.characterPicker button[aria-pressed=true]{border-color:#b3f77a;background:linear-gradient(105deg,#14462b,#0b281a);box-shadow:inset 3px 0 #b7f777}
+.currentGear{display:grid;gap:4px;margin-top:18px;padding:12px;border:1px solid #244b35;border-radius:13px;background:#071b13}
+.currentGear span{color:#87d59b;font-size:9px;font-weight:900;letter-spacing:.16em}.currentGear b{font-size:13px}.currentGear small{color:#9ab9a2;font-size:10px}
+.textAction{display:inline-flex;align-items:center;justify-content:space-between;gap:15px;padding:8px 0;border:0;background:none;color:#aef27c;font:800 11px system-ui;cursor:pointer}.textAction:hover{color:#e3ffd0}
+.characterRail>.textAction{width:100%;margin-top:9px}
+.showroom>.hero{min-height:405px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;padding:18px 22px;border:1px solid #34714a;border-radius:22px;background:linear-gradient(180deg,#061b15b5,#061b15eb),url('/assets/backgrounds/fase_03_cidade_verde.png') center 43%/cover;box-shadow:0 18px 40px #0004}
+.showroom>.hero:before,.showroom>.hero:after{display:none}
+.showroom .characterStage{width:100%;min-height:260px;flex:1;align-items:flex-end}
+.showroom .previewFrame{width:min(100%,260px);height:275px}
+.showroom .portrait{height:100%;margin:0}
+.heroIdentity{position:relative;z-index:1;width:100%;text-align:center}
+.heroIdentity h2{margin:5px 0 8px;font-size:clamp(26px,3vw,38px);letter-spacing:-.04em}
+.heroTag{color:#adf279;font-size:9px;font-weight:900;letter-spacing:.2em}
+.heroIdentity .chips{justify-content:center;gap:5px}.heroIdentity .chip{padding:5px 8px;font-size:10px}
+.heroIdentity .primaryButton{width:min(100%,300px);min-height:53px;margin-top:9px;border-radius:13px;font-size:15px}
+.heroIdentity .primaryButton small{font-size:9px}
+.journeyRail{display:grid;grid-template-rows:auto 1fr;gap:12px}
+.journeyCard h3{margin:6px 0 12px;font-size:15px}
+.journeyCard .statRow{gap:5px;margin-bottom:10px}.journeyCard .statBox{padding:9px 4px}.journeyCard .statBox b{font-size:16px}.journeyCard .statBox span{font-size:9px}
+.journeyCard>.textAction{width:100%;margin-top:7px;border-top:1px solid #ffffff12}
+.collectionRow{display:flex;flex-wrap:wrap;gap:7px;min-height:55px}
+.collectionRow>span{display:grid;grid-template-columns:20px auto;align-items:center;column-gap:5px;min-width:75px;padding:6px 8px;border:1px solid #295b3e;border-radius:11px;background:#081e15}
+.collectionRow svg{grid-row:span 2;width:19px;height:19px;color:#a5ed79}.collectionRow b{font-size:11px}.collectionRow small{color:#9dbda5;font-size:9px;text-transform:capitalize}.collectionRow p{color:#a9c8b1;font-size:11px;line-height:1.45}
+.shopBanner{padding-top:20px;padding-bottom:24px}.shopBanner h1{font-size:clamp(31px,4vw,47px)}
+.shopBanner .quietButton{min-height:42px}
+.shopLayout{grid-template-columns:185px 1fr;gap:13px}
+.shopRail,.shopContent{border-radius:18px;background:linear-gradient(150deg,#0b2c1f,#071a13)}
+.shopContent{padding:20px}
+.shopTools{align-items:center;padding-bottom:14px;border-bottom:1px solid #ffffff16}
+.shopTools p{margin-top:4px}
+.shopTools .wallet{padding:10px 15px;background:#12311f}
+.skinGrid{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:11px;margin-top:14px}
+.itemCard{border-color:#28593d;border-radius:13px;background:#071b14;box-shadow:none}
+.itemCard:hover{transform:translateY(-2px);box-shadow:0 12px 23px #0003}
+.artBox{height:174px;background:radial-gradient(ellipse at 50% 75%,#1a5635,#081b13 78%)}
+.itemBody{gap:9px;padding:12px}
+.itemBody h3{font-size:13px}.itemMeta{font-size:10px}.itemButton{min-height:36px;border-radius:9px;font-size:11px}
+@media(max-width:1040px){.showroom{grid-template-columns:minmax(190px,.7fr) minmax(300px,1.3fr)}.journeyRail{grid-column:1/-1;grid-template-columns:1fr 1fr;grid-template-rows:auto}.showroom>.hero{grid-column:2;grid-row:1}.characterRail{grid-column:1;grid-row:1}.collectionRow{min-height:35px}}
+@media(max-width:700px){.showroom{grid-template-columns:1fr;gap:10px}.characterRail,.showroom>.hero,.journeyRail{grid-column:1;grid-row:auto}.showroom>.hero{min-height:360px}.showroom .characterStage{min-height:225px}.showroom .previewFrame{height:240px}.characterPicker{grid-template-columns:1fr 1fr}.characterPicker button{grid-template-columns:40px 1fr;padding:6px}.characterPicker button img{width:40px;height:42px}.characterPicker button i{display:none}.journeyRail{grid-template-columns:1fr 1fr}.lobbyBanner,.shopBanner{align-items:flex-start;flex-direction:column}.shopBanner{flex-direction:row;align-items:center}.shopLayout{grid-template-columns:1fr}.shopRail{display:flex;align-items:center;gap:5px;overflow-x:auto}.railButton{flex:0 0 auto;width:auto;margin:0}.railLabel{white-space:nowrap}.artBox{height:140px}}
+@media(max-width:430px){.journeyRail{grid-template-columns:1fr}.characterPicker{grid-template-columns:1fr}.shopBanner{align-items:flex-start;flex-direction:column}.shopTools{flex-direction:row;align-items:center}}

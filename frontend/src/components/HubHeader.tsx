@@ -10,7 +10,7 @@ export default function HubHeader({ active, economy, unlocked, onNavigate, onMap
   onNavigate: (section: HubSection) => void;
   onMap: () => void;
 }) {
-  return <header className={s.topbar}>
+  return <header className={`${s.topbar} ${s.showroomTopbar}`}>
     <a className={s.brand} href="#hub" aria-label="CrisoGuardian — lobby" onClick={(event) => { event.preventDefault(); onNavigate('lobby'); }}>
       <img src="/assets/title/crisoguardian-logo.webp" alt="CrisoGuardian" />
       <span>PROTEGENDO O AMANHÃ</span>
