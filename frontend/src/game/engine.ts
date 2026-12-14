@@ -77,6 +77,10 @@ export class Engine {
   private renderMs = 0;
   /** Camadas de cenário já reduzidas para o tamanho exato da tela (uma vez por resolução), para não reamostrar imagens 2048 px a cada quadro. */
   private scaledArt = new Map<string, HTMLCanvasElement>(); private scaledArtK = 0;
+  /** Primeira linha não transparente de cada canvas em cache: o resto nem é desenhado. */
+  private artTop = new WeakMap<HTMLCanvasElement, number>();
+  /** Pior quadro (ms) da última janela de medição: é o que se sente como engasgo. */
+  private worstMs = 0; private worstAcc = 0;
   /** Reconstrução do cenário estático (nítida) depois de redimensionar a janela. */
   private bakeTimer = 0; private bakedK = 0;
   /** Largura lógica da câmera: acompanha a proporção da tela para preencher tudo na horizontal. */
@@ -148,8 +152,8 @@ export class Engine {
   start(): void {
     this.last = performance.now();
     const loop = (n: number) => {
-      const raw = Math.max(0, (n - this.last) / 1000); this.last = n; this.fpsT += raw; this.fpsFrames++;
-      if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsFrames / this.fpsT); this.fpsT = 0; this.fpsFrames = 0; }
+      const raw = Math.max(0, (n - this.last) / 1000); this.last = n; this.fpsT += raw; this.fpsFrames++; this.worstAcc = Math.max(this.worstAcc, raw * 1000);
+      if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsFrames / this.fpsT); this.fpsT = 0; this.fpsFrames = 0; this.worstMs = this.worstAcc; this.worstAcc = 0; }
       if (!this.paused) { if (this.hitStop > 0) this.hitStop -= raw; else this.stepWorld(Math.min(raw, 0.1)); }
       const t0 = performance.now(); this.render(); this.renderMs = this.renderMs * 0.9 + (performance.now() - t0) * 0.1;
       this.raf = requestAnimationFrame(loop);
@@ -209,6 +213,7 @@ export class Engine {
         for (const sf of this.world.surfaces) if (near(sf.x, sf.w)) this.drawSurface(sf);
         for (const d of this.world.decor) if (d.hazard && d.hazardType !== 'geyser' && near(d.x - 250, 500))
           this.assets.draw(lc, d.tile, d.x, d.y, { scale: d.scale, anchor: 'feet' });
+        this.artTop.set(layer, this.opaqueTop(layer));
         tiles.push({ x: dx, c: layer });
       }
     } finally { this.ctx = screenCtx; }
@@ -223,7 +228,34 @@ export class Engine {
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(logicalW * k)); c.height = Math.max(1, Math.ceil(VIEW_H * k));
     const g = c.getContext('2d'); if (!g) return img;
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
+    this.artTop.set(c, this.opaqueTop(c));
     this.scaledArt.set(key, c); return c;
+  }
+
+  /** Primeira linha com algum pixel visível. Usa um canvas de sondagem para não tirar o original da placa de vídeo. */
+  private opaqueTop(src: HTMLCanvasElement): number {
+    const probe = document.createElement('canvas'); probe.width = Math.max(1, Math.min(512, src.width)); probe.height = src.height;
+    const g = probe.getContext('2d', { willReadFrequently: true }); if (!g || !g.getImageData) return 0;
+    g.drawImage(src, 0, 0, probe.width, probe.height);
+    const d = g.getImageData(0, 0, probe.width, probe.height).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i]! > 0) return Math.max(0, Math.floor((i >> 2) / probe.width) - 2);
+    return src.height;
+  }
+
+  /**
+   * Copia um canvas em cache pixel a pixel (posição inteira, sem redimensionar), pulando as linhas vazias do topo.
+   * Devolve false quando há zoom/rotação ou a escala não bate; aí quem chamou usa o desenho escalado normal.
+   */
+  private blit(art: CanvasImageSource, x: number, k: number, mirror = false): boolean {
+    if (!(art instanceof HTMLCanvasElement) || !this.ctx.getTransform) return false;
+    const ctx = this.ctx, m = ctx.getTransform();
+    if (m.b !== 0 || m.c !== 0 || Math.abs(m.a - k) > 1e-4) return false;
+    const top = this.artTop.get(art) ?? 0, h = art.height - top; if (h <= 0) return true;
+    const dx = Math.round(m.e + x * k), dy = Math.round(m.f);
+    if (dx >= this.canvas.width || dx + art.width <= 0) return true;
+    if (mirror) ctx.setTransform(-1, 0, 0, 1, dx + art.width, dy); else ctx.setTransform(1, 0, 0, 1, dx, dy);
+    ctx.drawImage(art, 0, top, art.width, h, 0, top, art.width, h);
+    ctx.setTransform(m); return true;
   }
 
   // ---------------------------------------------------------------- physics
@@ -807,6 +839,7 @@ export class Engine {
       let tile = 0;
       for (let x = -shift; x < VIEW_W; x += iw, tile++) {
         const mirror = ((firstTile + tile) % 2 + 2) % 2 === 1;
+        if (this.blit(bgArt, x, k, mirror)) continue;
         ctx.save();
         if (mirror) { ctx.translate(x + iw + 0.5, 0); ctx.scale(-1, 1); ctx.drawImage(bgArt, 0, 0, iw + 0.5, VIEW_H); }
         else ctx.drawImage(bgArt, x - 0.5, 0, iw + 1, VIEW_H);
@@ -829,6 +862,7 @@ export class Engine {
         for (let x=-shift; x<VIEW_W; x+=iw, tile++) {
           const worldTile=firstTile+tile;
           const mirror=((worldTile%2)+2)%2===1;
+          if (this.blit(art, x, k, mirror)) continue;
           ctx.save();
           if (mirror) {
             ctx.translate(x+iw+0.5,0); ctx.scale(-1,1);
@@ -844,6 +878,7 @@ export class Engine {
       const scene = rawScene ? this.scaledArtOf(`scene${this.levelIndex}`, rawScene, w.screenW, k) : null;
       if (scene) for (let i = 0; i < w.layout.screens; i++) {
         const x = i * w.screenW - cam; if (x > VIEW_W || x + w.screenW < 0) continue;
+        if (this.blit(scene, x, k, i % 2 === 1)) continue;
         if (i % 2) { ctx.save(); ctx.translate(x + w.screenW, 0); ctx.scale(-1, 1); ctx.drawImage(scene, 0, 0, w.screenW + 1.5, VIEW_H); ctx.restore(); }
         else ctx.drawImage(scene, x - 0.5, 0, w.screenW + 1.5, VIEW_H);
       }
@@ -856,6 +891,7 @@ export class Engine {
       const bk = this.bakedK, left = cam * bk, right = left + VIEW_W * bk;
       for (const t of this.staticTiles) {
         const tw = t.c.width; if (t.x + tw <= left || t.x >= right) continue;
+        if (this.blit(t.c, t.x / bk, bk)) continue;
         const sx = Math.max(0, left - t.x), ex = Math.min(tw, right - t.x); if (ex <= sx) continue;
         ctx.drawImage(t.c, sx, 0, ex - sx, t.c.height, (t.x + sx) / bk, 0, (ex - sx) / bk, t.c.height / bk);
       }
@@ -1112,7 +1148,7 @@ export class Engine {
     a.draw(ctx, p.hp <= 1 ? 'face_3' : 'face_0', 40, 38, { scale: 0.62, anchor: 'center' });
     for (let i = 0; i < p.maxHp; i++) a.draw(ctx, 'ui_heart', 86 + i * 32, 37, { scale: 0.95, anchor: 'center', alpha: i < p.hp ? 1 : 0.22 });
     // fps (opcional)
-    if (getSettings().showFps) { ctx.font = '700 12px system-ui'; ctx.textAlign = 'right'; ctx.fillStyle = this.fps >= 50 ? '#9dffb0' : this.fps >= 30 ? '#ffe35b' : '#ff7a7a'; ctx.fillText(`${this.fps} FPS · ${this.renderMs.toFixed(1)} ms`, VIEW_W - 14, 84); }
+    if (getSettings().showFps) { ctx.font = '700 12px system-ui'; ctx.textAlign = 'right'; ctx.fillStyle = this.fps >= 50 ? '#9dffb0' : this.fps >= 30 ? '#ffe35b' : '#ff7a7a'; ctx.fillText(`${this.fps} FPS · pior ${this.worstMs.toFixed(0)} ms · desenho ${this.renderMs.toFixed(1)} ms · ${this.canvas.width}×${this.canvas.height}`, VIEW_W - 14, 84); }
     // level name
     ctx.font = '800 15px system-ui'; const nm = `${this.levelIndex + 1} · ${this.world.layout.name.toUpperCase()}`; const nw = ctx.measureText(nm).width + 40;
     this.pill(VIEW_W / 2 - nw / 2, 10, nw, 34); ctx.fillStyle = '#eaffdf'; ctx.textAlign = 'center'; ctx.fillText(nm, VIEW_W / 2, 32);

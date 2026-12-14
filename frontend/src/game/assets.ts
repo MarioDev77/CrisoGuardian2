@@ -411,13 +411,22 @@ export class Assets {
       }));
     } catch { /* spritesheets opcionais: o restante do jogo continua carregando */ }
   }
+  /** Portal apagado: o filtro é aplicado uma única vez (ctx.filter a cada quadro é muito caro). */
+  private closedPortals = new WeakMap<HTMLImageElement, CanvasImageSource>();
+  private closedPortalOf(img: HTMLImageElement): CanvasImageSource {
+    const hit = this.closedPortals.get(img); if (hit) return hit;
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); if (!g) return img;
+    g.filter = 'grayscale(0.85) brightness(0.75)'; g.drawImage(img, 0, 0);
+    this.closedPortals.set(img, c); return c;
+  }
   /** Portal temático das fases 9–16 (PNG 256×288, anel de ~225 px com centro em ≈(128,135)): pulsa, flutua e brilha; fica apagado enquanto o chefe vive. */
   private drawIslandPortal(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, groundY: number, t: number, open: boolean, glow: number): void {
     const S = 0.72 * (1 + 0.04 * Math.sin(t * 2.4) + 0.22 * glow), cyWorld = groundY - PORTAL_CY, bob = open ? Math.sin(t * 1.8) * 3 : 0;
     const dx = x - 128 * S, dy = cyWorld - 135 * S + bob;
     ctx.save();
-    if (!open) { ctx.globalAlpha = 0.6; ctx.filter = 'grayscale(0.85) brightness(0.75)'; }
-    ctx.drawImage(img, dx, dy, img.width * S, img.height * S);
+    if (!open) ctx.globalAlpha = 0.6;
+    ctx.drawImage(open ? img : this.closedPortalOf(img), dx, dy, img.width * S, img.height * S);
     ctx.restore();
     if (!open) return;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
