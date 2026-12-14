@@ -69,6 +69,8 @@ export class Engine {
   private fps = 0; private fpsFrames = 0; private fpsT = 0;
   /** Camadas de iluminação pré-renderizadas; evita recriar gradientes e rasterizar suas paradas a cada quadro. */
   private gradeLayers: { key: string; light: HTMLCanvasElement; vignette: HTMLCanvasElement } | null = null;
+  /** Carimbos de sombra reutilizáveis; evita criar dezenas de gradientes radiais em cada quadro. */
+  private shadowCache = new Map<string, HTMLCanvasElement>();
   /** Largura lógica da câmera: acompanha a proporção da tela para preencher tudo na horizontal. */
   private vw = BASE_VIEW_W;
 
@@ -573,12 +575,22 @@ export class Engine {
   private shadow(cx: number, gy: number, rx: number, strength = 1, air = 0): void {
     const ctx = this.ctx; const [r, g, b] = this.assets.look.shadow ?? [14, 24, 34];
     const f = Math.max(0, 1 - air / 260); if (f <= 0.02) return;
-    const R = rx * (0.6 + 0.4 * f);
-    ctx.save(); ctx.translate(cx, gy + 2); ctx.scale(1, 0.24);
-    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    const rawR = rx * (0.6 + 0.4 * f); const R = Math.max(8, Math.round(rawR / 8) * 8);
+    const cr = r | 0, cg = g | 0, cb = b | 0, key = `${R}:${cr},${cg},${cb}`;
+    let stamp = this.shadowCache.get(key);
+    if (!stamp) {
+      stamp = document.createElement('canvas'); stamp.width = stamp.height = R * 2;
+      const shadowCtx = stamp.getContext('2d');
+      if (!shadowCtx) return;
+      const gr = shadowCtx.createRadialGradient(R, R, 0, R, R, R);
+      gr.addColorStop(0, `rgba(${cr},${cg},${cb},1)`); gr.addColorStop(0.55, `rgba(${cr},${cg},${cb},0.55)`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      shadowCtx.fillStyle = gr; shadowCtx.fillRect(0, 0, R * 2, R * 2);
+      this.shadowCache.set(key, stamp);
+      if (this.shadowCache.size > 48) this.shadowCache.delete(this.shadowCache.keys().next().value!);
+    }
     const a = 0.62 * strength * f;
-    gr.addColorStop(0, `rgba(${r | 0},${g | 0},${b | 0},${a})`); gr.addColorStop(0.55, `rgba(${r | 0},${g | 0},${b | 0},${a * 0.55})`); gr.addColorStop(1, `rgba(${r | 0},${g | 0},${b | 0},0)`);
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.globalAlpha *= a; ctx.translate(cx, gy + 2); ctx.scale(1, 0.24);
+    ctx.drawImage(stamp, -R, -R, R * 2, R * 2); ctx.restore();
   }
 
   /** Sombra projetada por plataformas/pontes no cenário atrás delas (assenta a peça no fundo). */
