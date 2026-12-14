@@ -47,6 +47,7 @@
 .dialog h2{margin:0;color:#baff7d;font:900 clamp(24px,5vw,32px) system-ui}.dialog p{margin:0;color:#c8e7cd}
 .dialog button{font:800 14px system-ui;color:#082213;background:linear-gradient(#b9ff79,#5ad76b);border:0;border-radius:12px;padding:14px 18px;cursor:pointer;box-shadow:0 4px 0 #27683a}
 .learningDialog{max-width:520px;max-height:min(88vh,680px);overflow:auto}.learningDialog .kicker{margin:0;color:#9cff8c;font:800 11px system-ui;letter-spacing:.12em}.learningDialog .learningFeedback{padding:14px;border:1px solid #4d9b66;border-radius:12px;background:#0a2117;line-height:1.55}.learningDialog button{line-height:1.4}.learningDialog button.secondary{background:#143e2b!important;color:#dfffe2!important;border:1px solid #4d9b66!important;box-shadow:none!important}
+.binTutorial{width:104px;height:104px;object-fit:contain;justify-self:center;image-rendering:pixelated}
 .secondary{background:#143e2b!important;color:#dfffe2!important;border:1px solid #4d9b66!important;box-shadow:none!important}.ghost{background:transparent!important;color:#b8d9c0!important;box-shadow:none!important}
 .stars{font-size:44px;letter-spacing:6px}
 .results{display:grid;gap:8px;padding:14px;border-radius:12px;background:#0a2117;text-align:left}.results span{display:flex;justify-content:space-between;color:#b9d7c0}.results b{color:#d4ff9e}

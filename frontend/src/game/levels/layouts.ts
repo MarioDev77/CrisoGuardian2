@@ -73,7 +73,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [],
     decor: [],
-    walkers: ['mutant'], flyers: ['fly', 'fish'], materials: ['plastico', 'vidro', 'metal', 'papel', 'restos'], bin: 'p02_bin',
+    walkers: ['mutant'], flyers: [], materials: ['plastico', 'vidro', 'metal', 'papel', 'restos'], bin: 'p02_bin',
   },
   {
     id: 'city-03', name: 'Cidade Verde', biome: 'Parque urbano',
@@ -102,7 +102,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [{ x: 222, top: 148, bottom: 228 }, { x: 304, top: 168, bottom: 230 }],
     decor: [],
-    walkers: ['spider', 'rat', 'yeti'], flyers: ['bat'], materials: ['plastico', 'metal', 'vidro', 'papel', 'bateria'], bin: 'p04_bin',
+    walkers: ['spider', 'rat', 'yeti'], flyers: [], materials: ['plastico', 'metal', 'vidro', 'papel', 'bateria'], bin: 'p04_bin',
   },
   {
     id: 'beach-05', name: 'Praia Limpa', biome: 'Costa tropical',
@@ -118,7 +118,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [],
     decor: [{ x: 70, y: 140, tile: 'f05_hut' }, { x: 24, y: 205, tile: 'p05_ring' }],
-    walkers: ['roach', 'crab'], flyers: ['fly'], materials: ['plastico', 'vidro', 'metal', 'papel', 'restos'], bin: 'p05_bin',
+    walkers: ['roach', 'crab'], flyers: [], materials: ['plastico', 'vidro', 'metal', 'papel', 'restos'], bin: 'p05_bin',
   },
   {
     id: 'desert-06', name: 'Deserto', biome: 'Cânions e cactos',
@@ -150,7 +150,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [{ x: 124, top: 168, bottom: 222 }],
     decor: [],
-    walkers: ['armor', 'rat'], flyers: ['cloud', 'drone'], materials: ['plastico', 'metal', 'vidro', 'eletronico', 'bateria'], bin: 'p07_bin',
+    walkers: ['armor', 'rat'], flyers: [], materials: ['plastico', 'metal', 'vidro', 'eletronico', 'bateria'], bin: 'p07_bin',
   },
   {
     id: 'planet-08', name: 'Planeta Crisoverde', biome: 'Eco-mundo futurista',
@@ -165,7 +165,7 @@ export const layouts: Layout[] = [
     ],
     ladders: [],
     decor: [],
-    walkers: ['mutant', 'armor', 'alien'], flyers: ['cloud', 'bat'], materials: ['plastico', 'metal', 'vidro', 'eletronico', 'bateria', 'tinta'], bin: 'p08_bin',
+    walkers: ['mutant', 'armor', 'alien'], flyers: [], materials: ['plastico', 'metal', 'vidro', 'eletronico', 'bateria', 'tinta'], bin: 'p08_bin',
   },
   ...islandLayouts,
 ];

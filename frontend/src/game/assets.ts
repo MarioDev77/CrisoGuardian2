@@ -15,10 +15,8 @@ export const PORTAL_CY = 68;
 
 /** Pasta dos quadros de cada herói em public/assets/characters (gerada por tools/build_hero_sprites.py). */
 export const HERO_FOLDER: Record<string, string> = { crisoman: 'crisomer', crisogirl: 'quisogril' };
-/** Além dos heróis: o chefão da fase 16 usa o mesmo formato de quadros (sprites.json + spritesheet). */
+/** Chefão Grande Lixo: usa o mesmo formato de quadro animado dos personagens. */
 export const SPRITE_SETS: Record<string, string> = { ...HERO_FOLDER, grande_lixo: 'grande_lixo' };
-/** Conjuntos de herói sem atlas no pacote: não são pedidos (evita 404 no console). Remova daqui quando public/assets/characters/<pasta>/sprites.json existir. */
-const SETS_WITHOUT_ART = new Set(['grande_lixo']);
 /** Ilhas com portal_custom.png próprio (nenhuma por enquanto: o motor usa o portal padrão). */
 const PORTAL_ISLANDS = new Set<string>();
 /** Atlas legado de animais e spritesheets de criaturas: ausentes neste pacote. Ligue quando os arquivos voltarem. */
@@ -185,6 +183,8 @@ export class Assets {
   islandLayers = new Map<number, Record<string,HTMLImageElement>>();
   /** Coletores com pictograma, gerados como sprites PNG com transparência. */
   recyclingBins = new Map<string, HTMLImageElement>();
+  /** Tira PNG RGBA em quatro poses para o saco azul disparado pelos chefes. */
+  private bossProjectile: HTMLImageElement | null = null;
   /** Portais e chefes exclusivos de cada bioma (fases 9–16), por índice de fase: assets/islands/<bioma>/{portal,boss}_custom.png. */
   private islandPortals = new Map<number, HTMLImageElement>();
   private islandBosses = new Map<number, HTMLImageElement>();
@@ -274,12 +274,13 @@ export class Assets {
       const pm = await fetch('/assets/portal/portal.json').then((r) => r.json() as Promise<{ image: string; frames: Record<string, { x: number; y: number; w: number; h: number }>; hole: { x: number; y: number; w: number; h: number } }>);
       this.portal = { img: await loadImage(pm.image), frames: pm.frames, hole: pm.hole };
     } catch { /* sem atlas do portal: o portal simplesmente não aparece */ }
-    await Promise.all(Object.entries(SPRITE_SETS).filter(([id]) => !SETS_WITHOUT_ART.has(id)).map(async ([id, folder]) => {
+    await Promise.all(Object.entries(SPRITE_SETS).map(async ([id, folder]) => {
       try {
         const meta = await fetch(`/assets/characters/${folder}/sprites.json`).then((r) => r.json() as Promise<HeroManifest>);
         this.heroes.set(id, { meta, img: await loadImage(meta.image), variants: new Map() });
       } catch { /* sem sprites novos: o motor volta ao atlas original */ }
     }));
+    try { this.bossProjectile = await loadImage('/assets/characters/grande_lixo/projectiles.png'); } catch { /* o jogo ainda pode usar o sprite de resíduo como fallback */ }
     await Promise.all([
       ...tileNames.map(async (n) => this.tiles.set(n, await loadImage(`${BASE}tiles/${n}.png`))),
       ...Array.from({ length: 8 }, (_, i) => i + 1).map(async (i) =>
@@ -314,6 +315,12 @@ export class Assets {
     if (tint) { const key = skinId.replace(/^skin-(crisoman|crisogirl)-/, ''); let v = hero.variants.get(key); if (!v) { v = tintSheet(hero.img, tint); hero.variants.set(key, v); } src = v; }
     const sc = (o.scale ?? 1) * hero.meta.displayScale; const ax = o.anchor === 'center' ? hero.meta.cell.w / 2 : hero.meta.pivot.x; const ay = o.anchor === 'center' ? hero.meta.cell.h / 2 : hero.meta.pivot.y;
     this.blit(ctx, src, f.x, f.y, f.w, f.h, x, y, f.w, f.h, sc, o, ax, ay); return true;
+  }
+  drawBossProjectile(ctx: CanvasRenderingContext2D, index: number, x: number, y: number, height: number, rotation = 0): boolean {
+    const img = this.bossProjectile; if (!img || img.width % 4 !== 0) return false;
+    const fw = img.width / 4, fh = img.height, i = ((Math.floor(index) % 4) + 4) % 4, w = height * fw / fh;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rotation);
+    ctx.drawImage(img, i * fw, 0, fw, fh, -w / 2, -height / 2, w, height); ctx.restore(); return true;
   }
   /** Posição (mundo) do centro do vórtice do portal cujo chão está em (x, groundY). */
   portalCenter(x: number, groundY: number): { x: number; y: number; rx: number; ry: number } {

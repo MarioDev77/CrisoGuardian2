@@ -2,7 +2,7 @@ import { getSettings, subscribeSettings } from '../app/settings';
 
 /** Efeitos curtos via Web Audio e trilha instrumental em arquivo. */
 export type Sfx = 'jump' | 'shoot' | 'coin' | 'waste' | 'hurt' | 'hit' | 'enemyDie' | 'special' | 'bin' | 'power' | 'win' | 'lose' | 'bossHit' | 'bossRoar' | 'slam' | 'land' | 'click' | 'achievement';
-export type Track = 'menu' | number;
+export type Track = 'menu' | 'boss' | number;
 
 type Ctx = AudioContext;
 class AudioManager {
@@ -10,10 +10,11 @@ class AudioManager {
   private master!: GainNode; private musicBus!: GainNode; private sfxBus!: GainNode; private noiseBuf: AudioBuffer | null = null;
   private track: Track | null = null;
   private music: HTMLAudioElement | null = null; private unlocked = false;
+  private musicSrc = '';
   private ducked = false; private lastSfx: Partial<Record<Sfx, number>> = {};
 
   constructor() {
-    if (typeof Audio !== 'undefined') { this.music = new Audio('/assets/audio/crisoman-adventure.mp3'); this.music.loop = true; this.music.preload = 'auto'; }
+    if (typeof Audio !== 'undefined') { this.music = new Audio(); this.music.loop = true; this.music.preload = 'auto'; }
     subscribeSettings(() => this.applyVolumes());
   }
 
@@ -38,7 +39,7 @@ class AudioManager {
 
   private applyVolumes(): void {
     const s = getSettings();
-    if (this.music) { const m = s.muted ? 0 : s.master; this.music.volume = Math.max(0, Math.min(1, m * m * s.music * s.music * 0.8 * (this.ducked ? 0.3 : 1))); }
+    if (this.music) { const m = s.muted ? 0 : s.master; this.music.volume = Math.max(0, Math.min(1, m * m * s.music * s.music * 0.55 * (this.ducked ? 0.3 : 1))); }
     if (!this.ctx) return; const t = this.ctx.currentTime;
     const m = s.muted ? 0 : s.master; const duck = this.ducked ? 0.3 : 1;
     this.master.gain.setTargetAtTime(m * m, t, 0.03);          // curva quadrática: o controle soa mais natural
@@ -97,10 +98,16 @@ class AudioManager {
   // ------------------------------------------------------------ música
   /** Reproduz uma trilha instrumental real em loop, com volume e pausa respeitando as configurações. */
   setTrack(t: Track | null): void {
-    const category = (value: Track | null) => value === null ? 'off' : value === 'menu' ? 'menu' : 'game';
-    const changed = category(this.track) !== category(t);
+    const src = t === null ? '' : t === 'menu' ? '/assets/audio/crisoman-adventure.mp3'
+      : t === 'boss' ? '/assets/audio/crisoman-boss-adventure.mp3'
+        : (Number.isFinite(t) && Number(t) % 2 === 0 ? '/assets/audio/crisoman-adventure.mp3' : '/assets/audio/crisoman-exploration.mp3');
+    const changed = this.musicSrc !== src;
     this.track = t;
-    if (changed && this.music) this.music.currentTime = 0;
+    if (changed && this.music) {
+      this.musicSrc = src;
+      // jsdom provides Audio but has no media playback implementation.
+      if (this.music.canPlayType('audio/mpeg')) { this.music.pause(); this.music.currentTime = 0; this.music.src = src; this.music.load(); }
+    }
     this.syncMusic();
   }
 

@@ -24,7 +24,7 @@ vi.mock('../src/components/Dialogs', () => ({ SettingsDialog: () => null }));
 import GameView from '../src/components/GameView';
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let host: HTMLDivElement; let root: Root;
-beforeEach(() => { game.callbacks = null; game.instance = null; host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host); });
+beforeEach(() => { window.localStorage.setItem('crisoguardian-sort-tutorial-v1', 'done'); game.callbacks = null; game.instance = null; host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host); });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.clearAllMocks(); });
 
 describe('missão educativa durante a fase', () => {

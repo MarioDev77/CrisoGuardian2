@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "character": "grande_lixo",
+  "folder": "grande_lixo",
+  "image": "/assets/characters/grande_lixo/spritesheet.png",
+  "cell": {
+    "w": 384,
+    "h": 256
+  },
+  "pivot": {
+    "x": 192,
+    "y": 252
+  },
+  "displayScale": 0.62,
+  "animations": {
+    "idle": {
+      "fps": 4,
+      "loop": true,
+      "frames": [
+        "idle_00",
+        "idle_01",
+        "idle_02",
+        "idle_03"
+      ]
+    },
+    "walk": {
+      "fps": 8,
+      "loop": true,
+      "frames": [
+        "walk_00",
+        "walk_01",
+        "walk_02",
+        "walk_03"
+      ]
+    },
+    "windup": {
+      "fps": 5,
+      "loop": false,
+      "frames": [
+        "windup_00"
+      ]
+    },
+    "attack1": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        "attack_00",
+        "attack_01",
+        "attack_02"
+      ]
+    },
+    "attack2": {
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        "attack_00",
+        "attack_01",
+        "attack_02"
+      ]
+    },
+    "recover": {
+      "fps": 5,
+      "loop": false,
+      "frames": [
+        "recover_00",
+        "recover_01"
+      ]
+    },
+    "hurt": {
+      "fps": 8,
+      "loop": true,
+      "frames": [
+        "hurt_00",
+        "hurt_01"
+      ]
+    },
+    "die": {
+      "fps": 8,
+      "loop": false,
+      "frames": [
+        "die_00",
+        "die_01",
+        "die_02",
+        "die_03"
+      ]
+    }
+  },
+  "frames": {
+    "idle_00": {
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 256
+    },
+    "idle_01": {
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 256
+    },
+    "idle_02": {
+      "x": 768,
+      "y": 0,
+      "w": 384,
+      "h": 256
+    },
+    "idle_03": {
+      "x": 1152,
+      "y": 0,
+      "w": 384,
+      "h": 256
+    },
+    "walk_00": {
+      "x": 0,
+      "y": 256,
+      "w": 384,
+      "h": 256
+    },
+    "walk_01": {
+      "x": 384,
+      "y": 256,
+      "w": 384,
+      "h": 256
+    },
+    "walk_02": {
+      "x": 768,
+      "y": 256,
+      "w": 384,
+      "h": 256
+    },
+    "walk_03": {
+      "x": 1152,
+      "y": 256,
+      "w": 384,
+      "h": 256
+    },
+    "windup_00": {
+      "x": 0,
+      "y": 512,
+      "w": 384,
+      "h": 256
+    },
+    "attack_00": {
+      "x": 384,
+      "y": 512,
+      "w": 384,
+      "h": 256
+    },
+    "attack_01": {
+      "x": 768,
+      "y": 512,
+      "w": 384,
+      "h": 256
+    },
+    "attack_02": {
+      "x": 1152,
+      "y": 512,
+      "w": 384,
+      "h": 256
+    },
+    "recover_00": {
+      "x": 1152,
+      "y": 512,
+      "w": 384,
+      "h": 256
+    },
+    "recover_01": {
+      "x": 384,
+      "y": 0,
+      "w": 384,
+      "h": 256
+    },
+    "hurt_00": {
+      "x": 0,
+      "y": 768,
+      "w": 384,
+      "h": 256
+    },
+    "hurt_01": {
+      "x": 384,
+      "y": 768,
+      "w": 384,
+      "h": 256
+    },
+    "die_00": {
+      "x": 1152,
+      "y": 768,
+      "w": 384,
+      "h": 256
+    },
+    "die_01": {
+      "x": 768,
+      "y": 768,
+      "w": 384,
+      "h": 256
+    },
+    "die_02": {
+      "x": 384,
+      "y": 768,
+      "w": 384,
+      "h": 256
+    },
+    "die_03": {
+      "x": 0,
+      "y": 768,
+      "w": 384,
+      "h": 256
+    }
+  }
+}

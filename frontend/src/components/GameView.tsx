@@ -54,6 +54,8 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   const [loading, setLoading] = useState(true);
   const [run, setRun] = useState(0);
   const [learning, setLearning] = useState<{ challenge: RecyclingChallenge; selected: number | null } | null>(null);
+  const [sortTutorial, setSortTutorial] = useState(false);
+  const sortTutorialRef = useRef(false); sortTutorialRef.current = sortTutorial;
   const learningRef = useRef(false); learningRef.current = !!learning;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const st = useSettings();
@@ -77,6 +79,9 @@ export default function GameView({ level, runId, character, skinId, petId, skill
         },
       }, { character, skinId, petId, skills, petLevel });
       engine.current = eng; eng.start(); setLoading(false);
+      if (level === 0 && window.localStorage.getItem('crisoguardian-sort-tutorial-v1') !== 'done') {
+        eng.paused = true; setPaused(true); setSortTutorial(true); audio.duck(true);
+      }
       if (announcements.current) announcements.current.textContent = `Fase ${level + 1}: ${name}. Missão obrigatória: colete ${MATERIAL_LABELS[recyclingGoalFor(level)]} e entregue na lixeira com o símbolo correspondente para abrir o portal. ${layouts[level]?.objective ?? ''} Consulte o tutorial ou as configurações para ver os comandos.`;
       if (window.matchMedia?.(PORTRAIT).matches) setPause(true);
     });
@@ -87,7 +92,7 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   // pausa: Esc (fixo) ou a tecla "Pausar" configurada; ignorada com a janela de configurações aberta (Esc fecha a janela)
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.repeat || settingsRef.current || learningRef.current) return;
+      if (e.repeat || settingsRef.current || learningRef.current || sortTutorialRef.current) return;
       if (e.code === 'Escape' || actionForCode(e.code, getSettings().keys) === 'pause') toggle();
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
@@ -111,6 +116,7 @@ export default function GameView({ level, runId, character, skinId, petId, skill
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const restart = () => { setSettingsOpen(false); setRun((n) => n + 1); };
+  const closeSortTutorial = () => { window.localStorage.setItem('crisoguardian-sort-tutorial-v1', 'done'); setSortTutorial(false); setPause(false); };
   const hold = (c: Control) => ({
     onPointerDown: (ev: React.PointerEvent) => { ev.preventDefault(); (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId); engine.current?.setControl(c, true); },
     onPointerUp: () => engine.current?.setControl(c, false), onPointerCancel: () => engine.current?.setControl(c, false), onPointerLeave: () => engine.current?.setControl(c, false),
@@ -127,6 +133,16 @@ export default function GameView({ level, runId, character, skinId, petId, skill
     <div className={s.game}>
       <canvas ref={canvas} className={s.canvas} role="img" aria-label={`Jogo CrisoGuardian: fase ${level + 1}, ${name}. Use os controles do teclado ou os botões de toque. Abra as configurações para consultar os comandos.`} />
       <div ref={announcements} className={s.srOnly} role="status" aria-live="polite" aria-atomic="true" />
+      {sortTutorial && !result && (
+        <div className={s.overlay}><div className={`${s.dialog} ${s.learningDialog}`} role="dialog" aria-modal="true" aria-labelledby="sort-tutorial-title">
+          <p className={s.kicker}>DICA RÁPIDA · FASE {level + 1}</p>
+          <h2 id="sort-tutorial-title">Cada fase tem um material!</h2>
+          <img className={s.binTutorial} src={`/assets/learning/recycling-bins/${recyclingGoalFor(level)}.png`} alt={`Lixeira correta para ${MATERIAL_LABELS[recyclingGoalFor(level)]}`} />
+          <p>Procure o resíduo indicado, colete-o e leve até a lixeira com o mesmo símbolo. Depois, siga a aventura e enfrente os desafios.</p>
+          <p className={s.learningFeedback}>As cores e regras de coleta podem variar conforme a cidade. Em casa, consulte o serviço local ou peça ajuda a um adulto.</p>
+          <button autoFocus onClick={closeSortTutorial}>Entendi, vamos jogar!</button>
+        </div></div>
+      )}
       {portrait && (
         <div className={s.rotateGame} role="alert">
           <i className={s.phoneIcon} aria-hidden="true" />

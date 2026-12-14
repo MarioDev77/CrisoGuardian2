@@ -20,8 +20,7 @@ export interface GrandeLixoPose {
 }
 
 /**
- * Seleciona a animação do chefe clássico. O motor usa fallback do atlas antigo
- * quando o pacote opcional de sprites de Grande Lixo não está instalado.
+ * Seleciona as poses do atlas gerado para o chefe clássico Grande Lixo.
  */
 export function grandeLixoPose(input: GrandeLixoPoseInput): GrandeLixoPose {
   const { state, stateT, atk, hurt, dying, vx, t, windup } = input;
@@ -34,11 +33,11 @@ export function grandeLixoPose(input: GrandeLixoPoseInput): GrandeLixoPose {
   if (state === 'recover') return { anim: 'recover', index: Math.min(1, Math.floor(stateT * 4)) };
   return Math.abs(vx) > 12
     ? { anim: 'walk', index: Math.floor(t * 7) % 4 }
-    : { anim: 'idle', index: Math.floor(t * 3) % 2 };
+    : { anim: 'idle', index: Math.floor(t * 3) % 4 };
 }
 
-/** Quadro cíclico para os cinco projéteis desenhados no atlas de projéteis do chefe. */
+/** Quadro cíclico para as quatro poses do saco arremessado pelo chefe. */
 export function projectileFrame(seed: number): number {
   if (!Number.isFinite(seed)) return 0;
-  return ((Math.floor(Math.abs(seed)) % 5) + 5) % 5;
+  return ((Math.floor(Math.abs(seed)) % 4) + 4) % 4;
 }

@@ -33,6 +33,9 @@ describe('layouts', () => {
   it('each recycling mission requests a material available in its phase', () => {
     layouts.forEach((layout, index) => expect(layout.materials, `fase ${index + 1}`).toContain(recyclingGoalFor(index)));
   });
+  it('nenhuma fase configura inimigos voadores', () => {
+    layouts.forEach((layout, index) => expect(layout.flyers, `fase ${index + 1}`).toEqual([]));
+  });
 });
 
 describe('bot playthrough (jump arcs, ladders, gaps)', () => {
@@ -40,7 +43,7 @@ describe('bot playthrough (jump arcs, ladders, gaps)', () => {
     it(`${idx + 1}. ${l.name} can be crossed from start to goal`, () => {
       const done = { won: false, lost: false }; const e = makeEngine(idx, done);
       e.p.hp = 9999; e.p.maxHp = 9999; // test geometry, not combat
-      e.deliveries = [{ id: 'material:test', material: 'fruta' }]; // o teste isola a geometria, com a missão de reciclagem já cumprida
+      e.deliveries = [{ id: 'material:test', material: recyclingGoalFor(idx) }]; // o teste isola a geometria, com a meta desta fase já cumprida
       if (e.boss) e.boss.state = 'dead';
       let t = 0, stuckT = 0, lastX = e.p.x, jumpTimer = 0;
       while (t < 240 && !done.won) {

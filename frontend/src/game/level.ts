@@ -144,7 +144,7 @@ export function buildWorld(index: number, assets: Assets): World {
     for (let i = 0; i < wn; i++) {
       const x = sf.x + sf.w * ((i + 0.5) / wn) + (rnd() - 0.5) * 60;
       if (nearStart && sf.kind === 'ground' && x < 380) continue;
-      waste.push({ x, y: top - 44, type: pick(layout.materials) });
+      waste.push({ x, y: top - 44, type: recyclingGoalFor(index) });
     }
     // walkers on wide surfaces
     if (!nearStart && !nearGoal && sf.w > 150 && layout.walkers.length) {
@@ -177,12 +177,6 @@ export function buildWorld(index: number, assets: Assets): World {
   // A missão precisa estar disponível antes da primeira lixeira, sem depender de sorteios.
   waste.push({ x: Math.max(180, Math.min(320, start.x + 190)), y: start.y - 44, type: recyclingGoalFor(index) });
   // flyers
-  if (layout.flyers.length) {
-    for (let k = 1; k < layout.screens; k++) {
-      const count = k > 2 ? 2 : 1;
-      for (let i = 0; i < count; i++) flyers.push({ x: k * screenW + 160 + rnd() * (screenW - 320), y: VIEW_H * (0.28 + rnd() * 0.3), type: pick(layout.flyers) });
-    }
-  }
   // checkpoint bins at the middle of widest ground on screens 1..3
   for (let k = 1; k < layout.screens - 1; k++) {
     const inScreen = grounds.filter((g) => g.x < (k + 1) * screenW && g.x + g.w > k * screenW);
