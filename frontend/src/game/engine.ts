@@ -71,6 +71,8 @@ export class Engine {
   private gradeLayers: { key: string; light: HTMLCanvasElement; vignette: HTMLCanvasElement } | null = null;
   /** Carimbos de sombra reutilizáveis; evita criar dezenas de gradientes radiais em cada quadro. */
   private shadowCache = new Map<string, HTMLCanvasElement>();
+  /** Reduz a resolução interna quando o render fica abaixo do alvo por tempo sustentado. */
+  private adaptiveScale = 1; private lowFpsTime = 0; private stableFpsTime = 0;
   /** Largura lógica da câmera: acompanha a proporção da tela para preencher tudo na horizontal. */
   private vw = BASE_VIEW_W;
 
@@ -136,7 +138,11 @@ export class Engine {
     }
   }
 
-  start(): void { this.last = performance.now(); const loop = (n: number) => { const raw = (n - this.last) / 1000; const dt = Math.min(0.033, raw); this.last = n; this.fpsT += raw; this.fpsFrames++; if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsFrames / this.fpsT); this.fpsT = 0; this.fpsFrames = 0; } if (!this.paused) { if (this.hitStop > 0) this.hitStop -= raw; else this.update(dt); } this.render(); this.raf = requestAnimationFrame(loop); }; this.raf = requestAnimationFrame(loop); }
+  start(): void { this.last = performance.now(); const loop = (n: number) => { const raw = (n - this.last) / 1000; const dt = Math.min(0.033, raw); this.last = n; this.fpsT += raw; this.fpsFrames++; if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsFrames / this.fpsT); const sample = this.fpsT; this.fpsT = 0; this.fpsFrames = 0;
+      if (this.fps < 54) { this.lowFpsTime += sample; this.stableFpsTime = 0; if (this.lowFpsTime >= 1.5 && this.adaptiveScale > 0.6) { this.adaptiveScale = Math.max(0.6, this.adaptiveScale - 0.1); this.lowFpsTime = 0; this.resize(); } }
+      else if (this.fps > 58) { this.lowFpsTime = 0; this.stableFpsTime += sample; if (this.stableFpsTime >= 3 && this.adaptiveScale < 1) { this.adaptiveScale = Math.min(1, this.adaptiveScale + 0.05); this.stableFpsTime = 0; this.resize(); } }
+      else { this.lowFpsTime = 0; this.stableFpsTime = 0; }
+    } if (!this.paused) { if (this.hitStop > 0) this.hitStop -= raw; else this.update(dt); } this.render(); this.raf = requestAnimationFrame(loop); }; this.raf = requestAnimationFrame(loop); }
   destroy(): void { cancelAnimationFrame(this.raf); window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku); this.resizeObs.disconnect(); window.removeEventListener('blur', this.releaseAll); this.unsubSettings(); }
   restart(): void { this.reset(); }
   setControl(c: Control, v: boolean): void { this.keys[c] = v; }
@@ -144,7 +150,7 @@ export class Engine {
   private resultNow(): LevelResult { return { coins: this.coins, score: this.score, materials: this.materials, totalMaterials: this.totalMaterials, hpLeft: this.p.hp, time: this.time, collectibles: [...this.runCollectibles], deliveries: [...this.deliveries] }; }
 
   private resize(): void {
-    const host = this.canvas.parentElement ?? this.canvas; const r = host.getBoundingClientRect(); const dpr = Math.min(QUALITY[getSettings().quality].cap, window.devicePixelRatio || 1);
+    const host = this.canvas.parentElement ?? this.canvas; const r = host.getBoundingClientRect(); const dpr = Math.min(QUALITY[getSettings().quality].cap, window.devicePixelRatio || 1) * this.adaptiveScale;
     this.canvas.width = Math.max(1, Math.round(r.width * dpr)); this.canvas.height = Math.max(1, Math.round(r.height * dpr));
     this.canvas.style.width = r.width + 'px'; this.canvas.style.height = r.height + 'px';
     const aspect = r.width / Math.max(1, r.height);

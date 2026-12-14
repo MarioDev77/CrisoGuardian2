@@ -87,10 +87,17 @@ export function settle(b: Mover, surfaces: readonly Surface[], ground = true): v
 /** Passo completo de física de um corpo: subpassos X→Y e rede de segurança. */
 export function moveBody(b: Mover, dt: number, surfaces: readonly Surface[], opts: { drop?: boolean } & Bounds = {}): void {
   const dx = b.vx * dt, dy = b.vy * dt;
+  // Broad phase: a física anterior percorria todas as plataformas em cada subpasso,
+  // mesmo quando o corpo estava longe delas. Como o corpo não sai desta caixa varrida
+  // durante o movimento, superfícies fora dela não podem participar de uma colisão.
+  const pad = Math.max(b.w, b.h) + STEP_UP;
+  const minX = Math.min(b.x, b.x + dx) - pad, maxX = Math.max(b.x + b.w, b.x + dx + b.w) + pad;
+  const minY = Math.min(b.y, b.y + dy) - pad, maxY = Math.max(b.y + b.h, b.y + dy + b.h) + pad;
+  const nearby = surfaces.filter((s) => s.x <= maxX && s.x + s.w >= minX && s.top <= maxY && s.top + s.h >= minY);
   const n = clamp(Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / MAX_STEP), 1, 24);
   b.onGround = false;
-  for (let i = 0; i < n; i++) { moveX(b, dx / n, surfaces, opts); moveY(b, dy / n, surfaces, opts.drop ?? false); }
-  settle(b, surfaces);
+  for (let i = 0; i < n; i++) { moveX(b, dx / n, nearby, opts); moveY(b, dy / n, nearby, opts.drop ?? false); }
+  settle(b, nearby);
 }
 
 /** Primeiro alvo atingido por um projétil que andou de x0 até x1, na ordem do trajeto (o mais próximo de x0). */
