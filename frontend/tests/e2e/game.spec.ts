@@ -127,7 +127,11 @@ test('Mapa 2 e fase 11 carregam os novos assets e a rota responde no navegador',
   await startMap(page);
   await page.getByRole('button', { name: /Abrir Mapa 2/ }).click();
   await expect(page.getByRole('heading', { name: 'Ilhas do Amanhã' })).toBeVisible();
-  await expect(page.locator('section[class*="board"]')).toHaveCSS('background-image', /mapa2\.png/);
+  await expect(page.locator('main[class*="screen"]')).toHaveCSS('background-image', /mapa2\.png/);
+  await page.getByRole('button', { name: 'Loja', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Loja', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '← Escolher fase' }).click();
+  await expect(page.getByRole('heading', { name: 'Ilhas do Amanhã' })).toBeVisible();
   await page.getByRole('button', { name: /Fase 11: Vulcão Verde/ }).click();
   await expect(page.getByRole('heading', { name: 'Cada material tem seu coletor' })).toBeVisible();
   await page.getByRole('button', { name: 'Ver missão da fase' }).click();

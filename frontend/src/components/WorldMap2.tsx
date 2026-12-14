@@ -1,14 +1,17 @@
+import { useState } from 'react';
 import { NEW_ISLANDS } from '../app/catalog';
 import { LEVEL_COUNT, type Progress } from '../app/progress';
+import { SettingsDialog } from './Dialogs';
 import m from './Map2.module.css';
 
 /** Posição de cada ilha no caminho (percentual do painel) — zigue-zague para a trilha parecer uma jornada. */
-const SPOTS: [number, number][] = [[9, 68], [21, 32], [33, 70], [45, 30], [57, 70], [69, 32], [81, 68], [92, 30]];
+const SPOTS: [number, number][] = [[10, 30], [29, 24], [52, 28], [85, 26], [13, 68], [43, 69], [65, 68], [88, 68]];
 
-interface Props { progress: Progress; onPlay: (level: number) => void; onBack: () => void; onOpenLobby: () => void; onOpenShop: () => void; onOpenRecycle: () => void; onOpenProfile?: () => void; justUnlocked?: boolean }
+interface Props { progress: Progress; healthCount?: number; onPlay: (level: number) => void; onBack: () => void; onBackToTitle?: () => void; onOpenLobby: () => void; onOpenShop: () => void; onOpenRecycle: () => void; onOpenProfile?: () => void; justUnlocked?: boolean }
 
 /** Mapa 2 — fases 9 a 16. Libera quando a fase 8 é concluída (progress.unlocked >= 9). */
-export default function WorldMap2({ progress, onPlay, onBack, onOpenLobby, onOpenShop, onOpenRecycle, onOpenProfile, justUnlocked }: Props) {
+export default function WorldMap2({ progress, healthCount = 5, onPlay, onBack, onBackToTitle, onOpenLobby, onOpenShop, onOpenRecycle, onOpenProfile, justUnlocked }: Props) {
+  const [settings, setSettings] = useState(false);
   const slugOf = (id: string) => id.replace(/-\d+$/, '');
   const stars = NEW_ISLANDS.reduce((sum, it) => sum + (progress.stars[it.index] ?? 0), 0);
   const done = NEW_ISLANDS.filter((it) => (progress.stars[it.index] ?? 0) > 0).length;
@@ -25,12 +28,19 @@ export default function WorldMap2({ progress, onPlay, onBack, onOpenLobby, onOpe
 
   return <main className={m.screen}>
     <header className={m.top}>
-      <button type="button" className={m.back} onClick={onBack}>← Mapa 1</button>
-      <div className={m.title}><span>MAPA 2 · FASES 9 A 16</span><h1>Ilhas do Amanhã</h1></div>
-      <div className={m.stats}><span title="Fases concluídas">🏝 {done}/{NEW_ISLANDS.length}</span><span title="Estrelas">⭐ {stars}/{NEW_ISLANDS.length * 3}</span><span title="Moedas">🪙 {progress.coins.toLocaleString('pt-BR')}</span></div>
+      <div className={m.brand}><img src="/assets/title/crisoguardian-logo.webp" alt="CrisoGuardian"/><span>MAPA 2 · FASES 9 A 16</span><h1>Ilhas do Amanhã</h1></div>
+      <div className={m.hud} aria-label="Progresso da jornada">
+        <span className={m.level}><small>NÍVEL</small><b>{progress.unlocked}</b></span>
+        <span className={m.hearts} aria-label={`${healthCount} corações disponíveis ao iniciar a fase`}>{Array.from({ length: healthCount }, (_, i) => <i key={i} aria-hidden="true">♥</i>)}</span>
+        <span className={m.wallet} title="Moedas disponíveis"><i aria-hidden="true">🪙</i><b>{progress.coins.toLocaleString('pt-BR')}</b></span>
+      </div>
+      <div className={m.utilities}>
+        <button type="button" aria-label="Configurações" title="Configurações" onClick={() => setSettings(true)}>⚙</button>
+        {onBackToTitle && <button type="button" aria-label="Voltar à tela inicial" title="Tela inicial" onClick={onBackToTitle}>⌂</button>}
+      </div>
     </header>
-    <nav className={m.nav} aria-label="Menu principal"><button onClick={onOpenLobby}>Lobby</button><button onClick={onOpenShop}>Loja</button><button onClick={onOpenRecycle}>Reciclagem</button>{onOpenProfile && <button onClick={onOpenProfile}>Perfil</button>}</nav>
-    {justUnlocked && <p className={m.banner} role="status">🎉 Mapa 2 desbloqueado! Oito novas fases esperam por você.</p>}
+    <nav className={m.nav} aria-label="Menu principal"><button onClick={onOpenLobby}>Lobby</button>{onOpenProfile && <button onClick={onOpenProfile}>Perfil</button>}<button onClick={onOpenShop}>Loja</button><button onClick={onOpenRecycle}>Reciclagem</button></nav>
+    {justUnlocked && <p className={m.banner} role="status">🎉 Mapa 2 desbloqueado!</p>}
 
     <section className={m.board} aria-label="Mapa das fases 9 a 16">
       <svg className={m.trail} viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
@@ -55,8 +65,10 @@ export default function WorldMap2({ progress, onPlay, onBack, onOpenLobby, onOpe
     </section>
 
     <footer className={m.foot}>
-      <p>{progress.unlocked >= LEVEL_COUNT && done === NEW_ISLANDS.length ? 'Você restaurou todos os biomas. Parabéns, Guardião!' : 'Conclua cada ilha para liberar a próxima.'}</p>
+      <button type="button" className={m.back} onClick={onBack}>← Mapa 1</button>
+      <p><span className={m.progressPill}>🏝 {done}/{NEW_ISLANDS.length} ilhas · ⭐ {stars}/{NEW_ISLANDS.length * 3}</span>{progress.unlocked >= LEVEL_COUNT && done === NEW_ISLANDS.length ? ' Você restaurou todos os biomas. Parabéns, Guardião!' : ' Conclua cada ilha para liberar a próxima.'}</p>
       <button type="button" className={m.play} onClick={() => onPlay(next)}>▶ JOGAR FASE {next + 1}</button>
     </footer>
+    {settings && <SettingsDialog onClose={() => setSettings(false)} />}
   </main>;
 }

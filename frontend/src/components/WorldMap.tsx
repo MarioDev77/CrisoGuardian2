@@ -15,9 +15,9 @@ const px = (v: number) => `${(v / W) * 100}cqw`;
 const L = (x: number) => `${(x / W) * 100}%`;
 const T = (y: number) => `${(y / H) * 100}%`;
 
-interface Props { progress: Progress; statusMessage?:string; onOpenMap2?: () => void; onOpenProfile?: () => void; map2Fresh?: boolean; onPlay: (level: number) => void; onOpenLobby:()=>void; onOpenShop:()=>void; onOpenRecycle:()=>void; onBack: () => void }
+interface Props { progress: Progress; healthCount?: number; statusMessage?:string; onOpenMap2?: () => void; onOpenProfile?: () => void; map2Fresh?: boolean; onPlay: (level: number) => void; onOpenLobby:()=>void; onOpenShop:()=>void; onOpenRecycle:()=>void; onBack: () => void }
 
-export default function WorldMap({ progress, statusMessage, onOpenMap2, onOpenProfile, map2Fresh, onPlay, onOpenLobby, onOpenShop, onOpenRecycle, onBack }: Props) {
+export default function WorldMap({ progress, healthCount = 5, statusMessage, onOpenMap2, onOpenProfile, map2Fresh, onPlay, onOpenLobby, onOpenShop, onOpenRecycle, onBack }: Props) {
   // o mapa inteiro é "seguro" (HUD no topo, botão de fases na base): estica até 1.5x e, se não couber, mostra inteiro com fundo desfocado nas laterais
   const fit = useFit(W / H, { maxStretch: 1.25, cap: 1.5, safe: [0, 0.96], cropTop: 0.5 });
   const [shake, setShake] = useState(-1);
@@ -35,11 +35,14 @@ export default function WorldMap({ progress, statusMessage, onOpenMap2, onOpenPr
           <img src="/assets/title/crisoguardian-logo.webp" alt="CrisoGuardian" />
           <span>PROTEGENDO O AMANHÃ</span>
         </div>
-        <nav className={s.mapNav} aria-label="Menu principal"><button onClick={onOpenLobby}>Lobby</button>{onOpenProfile && <button onClick={onOpenProfile}>Perfil</button>}<button onClick={onOpenShop}>Loja</button><button onClick={onOpenRecycle}>Reciclagem</button></nav>
+        <nav className={s.mapNav} aria-label="Menu principal"><button onClick={onOpenLobby}>Lobby</button>{onOpenProfile && <button onClick={onOpenProfile}>Perfil</button>}<button onClick={onOpenShop}>Loja</button><button onClick={onOpenRecycle}>Reciclagem</button>{onOpenMap2 && <button type="button" className={`${s.map2Btn} ${progress.unlocked >= 9 ? '' : s.map2Locked} ${map2Fresh ? s.map2Fresh : ''}`} disabled={progress.unlocked < 9} onClick={onOpenMap2} aria-label={progress.unlocked >= 9 ? 'Abrir Mapa 2, fases 9 a 16' : 'Mapa 2 bloqueado: conclua a fase 8'}>{progress.unlocked >= 9 ? 'Mapa 2 →' : '🔒 Mapa 2'}</button>}</nav>
         {statusMessage&&<div className={s.mapNotice} role="status">{statusMessage}</div>}
         {/* live values over the painted HUD */}
-        <div className={s.hudPill} style={{ left: L(684), top: T(33), width: px(108), height: px(36) }}>NÍVEL {progress.unlocked}</div>
-        <div className={s.hudPill} style={{ left: L(1122), top: T(33), width: px(92), height: px(36) }}>{progress.coins}</div>
+        <div className={s.mapStatusHud} aria-label="Progresso, vidas e moedas">
+          <span className={s.mapStatusLevel}><small>NÍVEL</small><b>{progress.unlocked}</b></span>
+          <span className={s.mapStatusHearts} aria-label={`${healthCount} corações ao iniciar a fase`}>{Array.from({ length: healthCount }, (_, i) => <i key={i}>♥</i>)}</span>
+          <span className={s.mapStatusCoins}><i aria-hidden="true">🪙</i><b>{progress.coins.toLocaleString('pt-BR')}</b></span>
+        </div>
         {NODES.map((n, i) => {
           const open = i + 1 <= progress.unlocked; const st = progress.stars[i] ?? 0; const cls = `${s.node} ${shake === i ? s.shake : ''}`;
           const top = i === 0 ? n.num - 36 : n.lock - 42;
@@ -57,8 +60,6 @@ export default function WorldMap({ progress, statusMessage, onOpenMap2, onOpenPr
         <button aria-label="Configurações" className={s.hit} style={{ left: L(1628), top: T(48), width: px(70), height: px(70) }} onClick={() => setSettings(true)} />
         <button aria-label="Voltar à tela inicial" className={s.hit} style={{ left: L(1717), top: T(48), width: px(70), height: px(70) }} onClick={onBack} />
         <button aria-label="Jogar próxima fase liberada" className={s.hit} style={{ left: L(1602), top: T(805), width: px(300), height: px(86) }} onClick={() => onPlay(Math.min(progress.unlocked, LEVEL_COUNT) - 1)} />
-        {/* Mapa 2: abre ao concluir a fase 8 (unlocked >= 9) */}
-        {onOpenMap2 && <button type="button" className={`${s.map2Btn} ${progress.unlocked >= 9 ? '' : s.map2Locked} ${map2Fresh ? s.map2Fresh : ''}`} disabled={progress.unlocked < 9} onClick={onOpenMap2} aria-label={progress.unlocked >= 9 ? 'Abrir Mapa 2, fases 9 a 16' : 'Mapa 2 bloqueado: conclua a fase 8'}>{progress.unlocked >= 9 ? <>{map2Fresh ? '🎉 Mapa 2 desbloqueado! ' : ''}Mapa 2 · Fases 9–16 →</> : <>🔒 Mapa 2 · conclua a fase 8</>}</button>}
       </div>
       {settings && <SettingsDialog onClose={() => setSettings(false)} />}
     </div>
