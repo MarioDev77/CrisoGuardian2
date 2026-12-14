@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Engine } from '../src/game/engine';
 import { Assets } from '../src/game/assets';
 import { layouts } from '../src/game/levels/layouts';
+import { recyclingGoalFor } from '../src/game/recyclingGoals';
 
 class FakeAssets {
   scenes = new Map(); tiles = new Map(); meta = {};
@@ -10,7 +11,7 @@ class FakeAssets {
   src() { return null; } has() { return true; }
   draw() { /* no-op */ } region() { /* no-op */ }
 }
-interface Internals { update(dt: number): void; p: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; shield: number; onGround: boolean; vx: number; dieT: number }; world: { width: number; goal: { x: number }; ladders: { x: number; y: number; w: number; h: number }[]; surfaces: { x: number; w: number; top: number; solid: boolean }[] }; boss: { state: string } | null; ended: boolean; setControl(c: string, v: boolean): void; keys: Record<string, boolean> }
+interface Internals { update(dt: number): void; p: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; shield: number; onGround: boolean; vx: number; dieT: number }; world: { width: number; goal: { x: number }; ladders: { x: number; y: number; w: number; h: number }[]; surfaces: { x: number; w: number; top: number; solid: boolean }[] }; boss: { state: string } | null; ended: boolean; deliveries: { id:string; material:string }[]; setControl(c: string, v: boolean): void; keys: Record<string, boolean> }
 
 function makeEngine(level: number, done: { won: boolean; lost: boolean }) {
   const canvas = document.createElement('canvas');
@@ -29,6 +30,9 @@ describe('layouts', () => {
       if (!['river-02', 'beach-05'].includes(l.id)) expect(g.some((s) => s.x === 0) && g.some((s) => s.x + s.w >= 357), l.id).toBe(true);
     }
   });
+  it('each recycling mission requests a material available in its phase', () => {
+    layouts.forEach((layout, index) => expect(layout.materials, `fase ${index + 1}`).toContain(recyclingGoalFor(index)));
+  });
 });
 
 describe('bot playthrough (jump arcs, ladders, gaps)', () => {
@@ -36,6 +40,7 @@ describe('bot playthrough (jump arcs, ladders, gaps)', () => {
     it(`${idx + 1}. ${l.name} can be crossed from start to goal`, () => {
       const done = { won: false, lost: false }; const e = makeEngine(idx, done);
       e.p.hp = 9999; e.p.maxHp = 9999; // test geometry, not combat
+      e.deliveries = [{ id: 'material:test', material: 'fruta' }]; // o teste isola a geometria, com a missão de reciclagem já cumprida
       if (e.boss) e.boss.state = 'dead';
       let t = 0, stuckT = 0, lastX = e.p.x, jumpTimer = 0;
       while (t < 240 && !done.won) {

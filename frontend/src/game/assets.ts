@@ -183,6 +183,8 @@ export class Assets {
   /** Portal de saída (anel de pedra + vórtice + feixe + símbolo): atlas em public/assets/portal. */
   portal: { img: HTMLImageElement; frames: Record<string, { x: number; y: number; w: number; h: number }>; hole: { x: number; y: number; w: number; h: number } } | null = null;
   islandLayers = new Map<number, Record<string,HTMLImageElement>>();
+  /** Coletores com pictograma, gerados como sprites PNG com transparência. */
+  recyclingBins = new Map<string, HTMLImageElement>();
   /** Portais e chefes exclusivos de cada bioma (fases 9–16), por índice de fase: assets/islands/<bioma>/{portal,boss}_custom.png. */
   private islandPortals = new Map<number, HTMLImageElement>();
   private islandBosses = new Map<number, HTMLImageElement>();
@@ -250,6 +252,14 @@ export class Assets {
     }
     for (const names of this.actorCycles.values()) names.sort((a,b) => actorMeta.frames[a]!.index - actorMeta.frames[b]!.index);
     this.meta = meta;
+    const binMaterials = ['papel','plastico','metal','vidro','fruta','restos','folhas','bateria','eletronico','tinta'];
+    await Promise.all(binMaterials.map(async (material) => {
+      try {
+        const img = await loadImage(`/assets/learning/recycling-bins/${material}.png`);
+        const name = `recycle-bin-${material}`;
+        this.tiles.set(name, img); this.fit.set(name, 40 / img.width); this.recyclingBins.set(material, img);
+      } catch { /* mantém as lixeiras temáticas originais se um sprite não carregar */ }
+    }));
     // catálogo de sprites por fase (terreno modular, caixas, lixeiras, decoração): public/assets/phases/catalog.json
     const catalog = await fetch('/assets/phases/catalog.json').then((r) => r.json() as Promise<CatalogEntry[]>).catch(() => [] as CatalogEntry[]);
     await Promise.all(catalog.map(async (e) => {

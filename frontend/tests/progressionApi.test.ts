@@ -28,10 +28,14 @@ const seed = (c: Client, body: unknown) => post(c, '/api/test/seed', body);
 const OWN = ['skin-crisoman-verde', 'skin-crisogirl-rosa'];
 const eco = (o: Record<string, unknown> = {}) => ({ coins: 0, materials: { plastico: 0, papel: 0, vidro: 0, metal: 0 }, owned: OWN, equippedSkin: { crisoman: OWN[0], crisogirl: OWN[1] }, equippedPet: null, character: 'crisoman', claimedSpawns: [], transactions: [], ...o });
 /** Vitória em `age` segundos simulados (o servidor mede o tempo; /api/test/age-run só existe com CRISO_TEST_MODE). */
+let targetSpawn = 0;
+const phaseGoals = ['fruta','restos','bateria','metal','vidro','tinta','eletronico','plastico','papel','bateria','eletronico','tinta','folhas','vidro','metal','bateria'];
 async function win(c: Client, level = 0, collectibles: unknown[] = [], age = 20) {
   const start = await post(c, '/api/run/start', { level }); const { runId } = (await start.json()) as { runId: string };
   if (age) await post(c, '/api/test/age-run', { seconds: age });
-  return { runId, res: await post(c, '/api/run/settle', { runId, level, won: true, collectibles, stars: 3, score: 100 }) };
+  const material = phaseGoals[level]!; const id = `material:goal-${++targetSpawn}`;
+  const collected = [...collectibles, { id, type: 'material', material }];
+  return { runId, res: await post(c, '/api/run/settle', { runId, level, won: true, collectibles: collected, deliveries: [{ id, material }], stars: 3, score: 100 }) };
 }
 const mats = (n: number, prefix = 'm') => Array.from({ length: n }, (_, i) => ({ id: `material:${prefix}-${i}`, type: 'material', material: 'papel' }));
 afterEach(async () => { for (const c of children.splice(0)) await stop(c); for (const d of dirs.splice(0)) await rm(d, { recursive: true, force: true }); });
@@ -90,7 +94,8 @@ describe('Evolução dos pets (servidor)', () => {
     const c = await start(); await seed(c, { economy: eco({ owned: [...OWN, 'pet-foxy'], equippedPet: 'pet-foxy' }) });
     expect((await post(c, '/api/economy/loadout', { petId: 'pet-brasa' })).status).toBe(400);
     const start1 = await post(c, '/api/run/start', { level: 0 }); const { runId } = (await start1.json()) as { runId: string }; await post(c, '/api/test/age-run', { seconds: 20 });
-    const r = await post(c, '/api/run/settle', { runId, level: 0, won: true, collectibles: [], stars: 3, score: 1, petXp: 99999, xp: 99999, petLevel: 10, progression: { pets: { 'pet-foxy': { xp: 0, level: 10 } } } });
+    const id = `material:goal-${++targetSpawn}`;
+    const r = await post(c, '/api/run/settle', { runId, level: 0, won: true, collectibles: [{ id, type: 'material', material: 'fruta' }], deliveries: [{ id, material: 'fruta' }], stars: 3, score: 1, petXp: 99999, xp: 99999, petLevel: 10, progression: { pets: { 'pet-foxy': { xp: 0, level: 10 } } } });
     expect(r.status).toBe(200); expect((await json(r)).progression.pets['pet-foxy']).toEqual({ xp: 25, level: 1 });
   }, 20000);
   it('normaliza pets adulterados/antigos ao carregar (nível 1–10, XP coerente)', async () => {

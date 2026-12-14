@@ -97,7 +97,7 @@ export interface Pickup extends Rect {
   id: number; type: 'waste' | 'coin' | 'power'; sprite: string; value: string; taken: boolean; phase: number; spawnKey?: string;
 }
 
-export interface Bin extends Rect { id: number; sprite: string; used: boolean; pulse: number }
+export interface Bin extends Rect { id: number; sprite: string; used: boolean; inside: boolean; pulse: number }
 export interface Shot { x: number; y: number; vx: number; life: number }
 export interface Sludge { x: number; y: number; vx: number; life: number; /** quadro do projétil do Grande Lixo (0–3 lixo girando, 4 bola de lodo) */ fx?: number }
 export interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }

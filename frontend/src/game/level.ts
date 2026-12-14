@@ -1,6 +1,7 @@
 import type { Assets } from './assets';
 import { layouts, SCENE_W, type EnemyKind, type Layout, type Material, type Surface } from './levels/layouts';
 import type { Rect } from './entities';
+import { recyclingGoalFor } from './recyclingGoals';
 
 export const VIEW_W = 960;
 export const VIEW_H = 600;
@@ -173,6 +174,8 @@ export function buildWorld(index: number, assets: Assets): World {
       }
     }
   }
+  // A missão precisa estar disponível antes da primeira lixeira, sem depender de sorteios.
+  waste.push({ x: Math.max(180, Math.min(320, start.x + 190)), y: start.y - 44, type: recyclingGoalFor(index) });
   // flyers
   if (layout.flyers.length) {
     for (let k = 1; k < layout.screens; k++) {

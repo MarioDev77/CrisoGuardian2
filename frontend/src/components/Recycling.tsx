@@ -34,7 +34,7 @@ export default function Recycling({ economy, unlocked, onRecycle, onNavigate, on
     <div className={s.titleRow}><div><span className={s.kicker}>ECONOMIA CIRCULAR</span><h1>Reciclagem</h1><p>Troque materiais coletados por moedas usando a taxa do jogo.</p></div><button type="button" className={s.quietButton} onClick={onMap}>← Escolher fase</button></div>
     <div className={s.recycleIntro}>
       <section className={`${s.panel} ${s.recycleSummary}`}><span className={s.eyebrow}>INVENTÁRIO ATUAL</span><strong>{total} <small>materiais</small></strong><p>Os materiais são adicionados ao inventário ao concluir uma fase. Não existe limite de capacidade configurado.</p></section>
-      <section className={`${s.panel} ${s.exchangeRate}`}><span className={s.eyebrow}>TAXA DE TROCA FIXA</span><h3>Recicle materiais para receber moedas</h3><div className={s.rateFormula}><b>{RECYCLING.materialsPerExchange}</b> unidades do mesmo material <span aria-hidden="true">→</span> <CoinIcon/><b>{RECYCLING.coinsPerExchange}</b> moedas</div></section>
+      <section className={`${s.panel} ${s.exchangeRate}`}><span className={s.eyebrow}>TAXA DE TROCA FIXA</span><h3>Recicle materiais para receber moedas</h3><p>Os materiais recolhidos nas fases concluídas entram neste inventário. Para abrir cada portal, entregue primeiro o resíduo pedido na lixeira com o símbolo correspondente.</p><div className={s.rateFormula}><b>{RECYCLING.materialsPerExchange}</b> unidades do mesmo material <span aria-hidden="true">→</span> <CoinIcon/><b>{RECYCLING.coinsPerExchange}</b> moedas</div></section>
     </div>
     <section className={`${s.panel} ${s.learningPanel}`} aria-labelledby="recycling-learning-title">
       <div className={s.learningBins}>

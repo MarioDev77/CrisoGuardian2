@@ -7,7 +7,7 @@ import type { Assets } from '../src/game/assets';
 
 class FakeAssets { scenes = new Map(); tiles = new Map(); meta = {}; crisoman = null; size() { return { w: 48, h: 40 }; } src() { return null; } has() { return true; } draw() { /* */ } region() { /* */ } }
 interface P { x: number; y: number; w: number; h: number; vx: number; vy: number; hp: number; maxHp: number; inv: number; hurtT: number; dieT: number; onGround: boolean; coyote: number; jumpBuf: number; facing: 1 | -1; shootT: number }
-interface E { playerFrame(): { name: string; state: string }; update(dt: number): void; updatePickups(): void; setControl(c: Control, v: boolean): void; restart(): void; hurtPlayer(x: number): void; p: P; enemies: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; vx: number; dying: number }[]; pickups: { id: number; type: 'waste'; sprite: string; value: string; x: number; y: number; w: number; h: number; taken: boolean; phase: number }[]; bins: { id: number; sprite: string; x: number; y: number; w: number; h: number; used: boolean; pulse: number }[]; boss: unknown; shots: unknown[]; anim: { state: string }; world: { surfaces: { x: number; w: number; top: number; solid: boolean }[]; width: number } }
+interface E { playerFrame(): { name: string; state: string }; update(dt: number): void; updatePickups(): void; setControl(c: Control, v: boolean): void; restart(): void; hurtPlayer(x: number): void; p: P; deliveries: { id: string; material: string }[]; enemies: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; vx: number; dying: number }[]; pickups: { id: number; type: 'waste'; sprite: string; value: string; x: number; y: number; w: number; h: number; taken: boolean; phase: number; spawnKey?: string }[]; bins: { id: number; sprite: string; x: number; y: number; w: number; h: number; used: boolean; inside: boolean; pulse: number }[]; boss: unknown; shots: unknown[]; anim: { state: string }; world: { surfaces: { x: number; w: number; top: number; solid: boolean }[]; width: number } }
 
 function make(level = 0, callbacks: { onWin: () => void; onLose: () => void; onLearningCheckpoint?: (material: string) => void } = { onWin: () => { /* */ }, onLose: () => { /* */ } }): E {
   const canvas = document.createElement('canvas');
@@ -91,19 +91,20 @@ describe('dano, ataque e reinício', () => {
 });
 
 describe('aprendizado nos pontos de coleta', () => {
-  it('abre uma missão prática uma única vez em fases escolhidas após recolher material', () => {
+  it('entrega o resíduo-alvo na lixeira depois de recolher e confirma a meta', () => {
     const onLearningCheckpoint = vi.fn(); const e = make(0, { onWin: () => { /* */ }, onLose: () => { /* */ }, onLearningCheckpoint });
-    e.pickups.push({ id: 8001, type: 'waste', sprite: 'it_plastico', value: 'plastico', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, taken: false, phase: 0 });
-    e.bins.push({ id: 8002, sprite: 'bin', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, used: false, pulse: 0 });
+    e.pickups.push({ id: 8001, type: 'waste', sprite: 'it_fruta', value: 'fruta', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, taken: false, phase: 0, spawnKey: 'material:fruta:1:1' });
+    e.bins.push({ id: 8002, sprite: 'bin', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, used: false, inside: false, pulse: 0 });
     e.updatePickups(); e.updatePickups();
-    expect(onLearningCheckpoint).toHaveBeenCalledOnce(); expect(onLearningCheckpoint).toHaveBeenCalledWith('plastico');
+    expect(e.deliveries).toEqual([{ id: 'material:fruta:1:1', material: 'fruta' }]);
+    expect(onLearningCheckpoint).not.toHaveBeenCalled();
   });
 
   it('não interrompe fases fora dos marcos educativos', () => {
     const onLearningCheckpoint = vi.fn(); const e = make(1, { onWin: () => { /* */ }, onLose: () => { /* */ }, onLearningCheckpoint });
     e.pickups.push({ id: 8101, type: 'waste', sprite: 'it_plastico', value: 'plastico', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, taken: false, phase: 0 });
-    e.bins.push({ id: 8102, sprite: 'bin', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, used: false, pulse: 0 });
-    e.updatePickups(); expect(onLearningCheckpoint).not.toHaveBeenCalled();
+    e.bins.push({ id: 8102, sprite: 'bin', x: e.p.x, y: e.p.y, w: e.p.w, h: e.p.h, used: false, inside: false, pulse: 0 });
+    e.updatePickups(); expect(onLearningCheckpoint).not.toHaveBeenCalled(); expect(e.deliveries).toHaveLength(0);
   });
 });
 

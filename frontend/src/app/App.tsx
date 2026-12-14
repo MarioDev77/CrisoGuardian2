@@ -102,7 +102,7 @@ export default function App() {
     character={economy.character} skinId={economy.equippedSkin[economy.character]} petId={economy.equippedPet} skills={serverProgression.skills} petLevel={economy.equippedPet ? (serverProgression.pets[economy.equippedPet]?.level ?? 1) : 0}
     onExit={() => setScreen(screen.level >= 8 ? { name: 'map2' } : { name: 'map' })}
     onWin={async (level, result, stars, runId) => {
-      const settled = await api<ApiSnapshot>('/api/run/settle', { runId, level, won: true, collectibles: result.collectibles, stars, score: result.score });
+      const settled = await api<ApiSnapshot>('/api/run/settle', { runId, level, won: true, collectibles: result.collectibles, deliveries: result.deliveries, stars, score: result.score });
       // concluir a fase 8 pela primeira vez libera o Mapa 2
       if (level === 7 && progress.unlocked < 9 && settled.progress.unlocked >= 9) setMap2Fresh(true);
       applySnapshot(settled);

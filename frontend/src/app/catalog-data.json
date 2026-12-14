@@ -153,7 +153,13 @@
     "plastico",
     "papel",
     "vidro",
-    "metal"
+    "metal",
+    "fruta",
+    "restos",
+    "folhas",
+    "bateria",
+    "tinta",
+    "eletronico"
   ],
   "newIslands": [
     {
@@ -370,5 +376,23 @@
       "desc": "Crie sua conta.",
       "icon": "👤"
     }
+  ],
+  "recyclingGoals": [
+    "fruta",
+    "restos",
+    "bateria",
+    "metal",
+    "vidro",
+    "tinta",
+    "eletronico",
+    "plastico",
+    "papel",
+    "bateria",
+    "eletronico",
+    "tinta",
+    "folhas",
+    "vidro",
+    "metal",
+    "bateria"
   ]
 }

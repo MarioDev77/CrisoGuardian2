@@ -10,6 +10,7 @@ import { fullscreenSupported, toggleFullscreen } from '../app/pwa';
 import { SettingsDialog } from './Dialogs';
 import { layouts } from '../game/levels/layouts';
 import { recyclingChallengeFor, type RecyclingChallenge } from '../game/recyclingLearning';
+import { MATERIAL_LABELS, recyclingGoalFor } from '../game/recyclingGoals';
 import s from './Screens.module.css';
 
 /** Celular em pé: os controles de toque e a visão do jogo só fazem sentido na horizontal. */
@@ -76,7 +77,7 @@ export default function GameView({ level, runId, character, skinId, petId, skill
         },
       }, { character, skinId, petId, skills, petLevel });
       engine.current = eng; eng.start(); setLoading(false);
-      if (announcements.current) announcements.current.textContent = `Fase ${level + 1}: ${name}. ${layouts[level]?.objective ?? ''} Consulte o tutorial ou as configurações para ver os comandos.`;
+      if (announcements.current) announcements.current.textContent = `Fase ${level + 1}: ${name}. Missão obrigatória: colete ${MATERIAL_LABELS[recyclingGoalFor(level)]} e entregue na lixeira com o símbolo correspondente para abrir o portal. ${layouts[level]?.objective ?? ''} Consulte o tutorial ou as configurações para ver os comandos.`;
       if (window.matchMedia?.(PORTRAIT).matches) setPause(true);
     });
     return () => { dead = true; eng?.destroy(); engine.current = null; if (announceFrame.current !== null) cancelAnimationFrame(announceFrame.current); };

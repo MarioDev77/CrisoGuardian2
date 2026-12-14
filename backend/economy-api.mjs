@@ -357,13 +357,16 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/api/run/settle') return await serialize(async () => {
       const run = activeRuns.get(sid); if (!run || body.runId !== run.id || body.level !== run.level) throw error('Partida inválida, expirada ou já finalizada.', 409); if (body.won !== true) throw error('Somente uma vitória pode entregar recompensas.');
       const elapsed = (performance.now() - run.started) / 1000; 
-      const next = structuredClone(database); const p = next.players[pk]; const e = p.economy; const seen = new Set(), fresh = []; let coins = 0, runMaterials = 0; const mats = new Map();
+      const next = structuredClone(database); const p = next.players[pk]; const e = p.economy; const seen = new Set(), fresh = []; let coins = 0, runMaterials = 0; const mats = new Map(), collectedMaterials = new Map();
       const list = Array.isArray(body.collectibles) ? body.collectibles.slice(0, 500) : [];
       for (const item of list) {
         if (!item || typeof item.id !== 'string' || item.id.trim().length === 0 || item.id.length > 120 || seen.has(item.id) || !/^(coin|material|enemy-coin):[A-Za-z0-9:._-]+$/.test(item.id)) continue;
-        seen.add(item.id); if (item.type === 'material' && typeof item.material === 'string' && materialSet.has(item.material)) runMaterials++; if (e.claimedSpawns.includes(`${run.level}:${item.id}`)) continue;
+        seen.add(item.id); if (item.type === 'material' && typeof item.material === 'string' && materialSet.has(item.material)) { runMaterials++; collectedMaterials.set(item.id, item.material); } if (e.claimedSpawns.includes(`${run.level}:${item.id}`)) continue;
         if (item.type === 'coin') coins++; else if (item.type === 'material' && typeof item.material === 'string' && materialSet.has(item.material)) mats.set(item.material, (mats.get(item.material) ?? 0) + 1); fresh.push(item);
       }
+      const requiredMaterial = catalog.recyclingGoals?.[run.level];
+      const validDelivery = Array.isArray(body.deliveries) && body.deliveries.some((delivery) => delivery && delivery.material === requiredMaterial && collectedMaterials.get(delivery.id) === requiredMaterial);
+      if (!requiredMaterial || !validDelivery) throw error(`Separe ${requiredMaterial ?? 'o resíduo da fase'} na lixeira correta para concluir a missão.`);
       const materialTotal = [...mats.values()].reduce((sum, n) => sum + n, 0), paidBefore = p.paidLevels.includes(run.level), timeAllowed = elapsed <= catalog.runLimits.maxSeconds;
       const paidCoins = paidBefore || !timeAllowed || elapsed < 15 ? 0 : Math.min(coins, catalog.runLimits.maxCoins, Math.floor(elapsed / catalog.runLimits.secondsPerCoin));
       const paidMaterials = paidBefore || !timeAllowed || elapsed < 15 ? 0 : Math.min(materialTotal, catalog.runLimits.maxMaterials, Math.floor(elapsed / catalog.runLimits.secondsPerMaterial));

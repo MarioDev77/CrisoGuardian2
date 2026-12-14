@@ -16,6 +16,7 @@ test('tela inicial abre o mapa e inicia a primeira fase', async ({ page }) => {
   await startLevel(page,1);
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await expect(page.locator('[role="status"][aria-live="polite"]')).toContainText('Missão obrigatória: colete casca de fruta');
   await expect.poll(() => page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => canvas.width)).toBeGreaterThan(0);
 });
 
