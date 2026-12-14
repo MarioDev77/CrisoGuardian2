@@ -1,5 +1,5 @@
 import { Assets, PORTAL_CY } from './assets';
-import { buildWorld, VIEW_H, VIEW_W as BASE_VIEW_W, type World, type WSurface } from './level';
+import { buildWorld, VIEW_H, VIEW_W as BASE_VIEW_W, type World, type WDecor, type WSurface } from './level';
 import { audio } from './audio';
 import { grandeLixoPose, projectileFrame, GRANDE_LIXO_LEVEL } from './bossAnim';
 import { PlayerAnim, ATTACK_FIRE_T, INTERACT_TIME, heroPose, type PlayerState } from './playerAnim';
@@ -31,6 +31,7 @@ const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y 
 const sfRect = (s: WSurface): Rect => ({ x: s.x, y: s.top, w: s.w, h: s.h });
 
 export interface PlayerAppearance { character: CharacterId; skinId: string; petId: string | null; skills?: { jump:number; speed:number; defense:number; magnet:number }; petLevel?:number }
+type GeyserState = { phase: 'idle' | 'warning' | 'erupting' | 'cooldown'; t: number; armed: boolean };
 
 export class Engine {
   private ctx: CanvasRenderingContext2D;
@@ -45,6 +46,7 @@ export class Engine {
   private debug = false; private lastPF = { name: 'p_idle_0', state: 'idle' };
 
   private p!: Player;
+  private geyserStates = new Map<WDecor, GeyserState>();
   private recyclingGoal: ReturnType<typeof recyclingGoalFor>;
   private recyclingMission = recyclingMissionFor(0);
   private deliveries: LevelResult['deliveries'] = [];
@@ -94,7 +96,7 @@ export class Engine {
 
   private reset(): void {
     audio.setTrack(this.levelIndex);
-    const w = buildWorld(this.levelIndex, this.assets); this.world = w; const df = DIFFICULTY[getSettings().difficulty];
+    const w = buildWorld(this.levelIndex, this.assets); this.world = w; this.geyserStates.clear(); const df = DIFFICULTY[getSettings().difficulty];
     this.p = {
       x: w.start.x, y: w.start.y - PH, w: PW, h: PH, vx: 0, vy: 0, onGround: true, hp: df.hp + (this.appearance.skills?.defense ?? 0), maxHp: df.hp + (this.appearance.skills?.defense ?? 0), facing: 1, inv: 0, shield: 0, speed: 0,
       shootT: 9, shootCd: 0, specialCd: 0, hurtT: 0, landT: 0, dieT: 0, animT: 0, climbing: false, dropT: 0, coyote: 0, jumpBuf: 0, specialT: 9,
@@ -281,8 +283,18 @@ export class Engine {
     this.updateWorldBits(dt);
     this.updatePickups();
 
+    this.updateGeysers(dt);
+
     // --- hazards (cacti)
     for (const d of w.decor) if (d.hazard) {
+      if (d.hazardType === 'geyser' && this.assets.geyserAnimation) {
+        const state = this.geyserStates.get(d);
+        if (state?.phase === 'erupting') {
+          const columnTop = d.y - (70 + Math.min(1, state.t / 0.675) * 42);
+          if (state.t >= 0.12 && overlap(p, { x: d.x - 22, y: columnTop, w: 44, h: d.y - columnTop })) this.hurtPlayer(d.x);
+        }
+        continue;
+      }
       const sz = this.assets.size(d.tile); const r = { x: d.x - sz.w * d.scale * 0.28, y: d.y - sz.h * d.scale * 0.85, w: sz.w * d.scale * 0.56, h: sz.h * d.scale * 0.85 };
       if (overlap(p, r)) this.hurtPlayer(d.x);
     }
@@ -296,6 +308,23 @@ export class Engine {
     // --- camera
     const target = Math.max(0, Math.min(w.width - this.vw, p.x + p.w / 2 - this.vw / 2 + p.facing * 70));
     this.cam += (target - this.cam) * Math.min(1, dt * 6);
+  }
+
+  /** O gêiser mostra a aproximação do perigo por 1,6 s; só atinge durante o jato e precisa rearmar à distância. */
+  private updateGeysers(dt: number): void {
+    const px = this.p.x + this.p.w / 2;
+    for (const d of this.world.decor) {
+      if (d.hazardType !== 'geyser') continue;
+      let s = this.geyserStates.get(d);
+      if (!s) { s = { phase: 'idle', t: 0, armed: true }; this.geyserStates.set(d, s); }
+      const distance = Math.abs(px - d.x);
+      if (distance > 420) s.armed = true;
+      if (s.phase === 'idle' && s.armed && distance < 270) { s.phase = 'warning'; s.t = 0; s.armed = false; }
+      s.t += dt;
+      if (s.phase === 'warning' && s.t >= 1.6) { s.phase = 'erupting'; s.t = 0; }
+      else if (s.phase === 'erupting' && s.t >= 0.9) { s.phase = 'cooldown'; s.t = 0; }
+      else if (s.phase === 'cooldown' && s.t >= 0.8) { s.phase = 'idle'; s.t = 0; }
+    }
   }
 
   /** Chão sólido mais próximo de x (para reaparecer com segurança depois de cair em um vão). */
@@ -730,11 +759,22 @@ export class Engine {
       if (!vis(l.x, l.w)) continue; const sc = l.w / esc.w; const seg = esc.h * sc;
       for (let y = l.y + l.h - seg; y > l.y - seg + 1; y -= seg) { const top = Math.max(y, l.y); const part = (y + seg) - top; a.region(ctx, esc.img, esc.x, esc.y + (esc.h - part / sc), esc.w, part / sc, l.x, top, l.w, part); }
     }
-    for (const d of w.decor) if (vis(d.x - 80, 160)) {
-      if (!d.hazard && !/coin|ring|cloud/i.test(d.tile)) this.shadow(d.x, d.y + 2, Math.min(90, a.size(d.tile).w * d.scale * 0.42), 0.7);
+    for (const d of w.decor) if (!d.hazard && vis(d.x - 80, 160)) {
+      if (!/coin|ring|cloud/i.test(d.tile)) this.shadow(d.x, d.y + 2, Math.min(90, a.size(d.tile).w * d.scale * 0.42), 0.7);
       a.draw(ctx, d.tile, d.x, d.y + 2, { scale: d.scale, anchor: 'feet' });
     }
     for (const sf of w.surfaces) if (vis(sf.x, sf.w)) this.drawSurface(sf);
+    // O relevo dos perigos fica sempre à frente das plataformas, para não esconder espinhos ou saídas de lava.
+    for (const d of w.decor) if (d.hazard && vis(d.x - 100, 200)) {
+      if (d.hazardType === 'geyser' && a.drawGeyserFrame && a.geyserAnimation) {
+        const state = this.geyserStates.get(d);
+        const frame = !state || state.phase === 'idle' ? Math.floor(this.t * 2) % 4
+          : state.phase === 'warning' ? 4 + Math.min(3, Math.floor(state.t / 0.4))
+          : state.phase === 'erupting' ? 8 + Math.min(3, Math.floor(state.t / 0.225))
+          : 12 + Math.min(3, Math.floor(state.t / 0.2));
+        a.drawGeyserFrame(ctx, frame, d.x, d.y, 138);
+      } else a.draw(ctx, d.tile, d.x, d.y, { scale: d.scale, anchor: 'feet' });
+    }
     for (const b of this.bins) if (vis(b.x, b.w)) {
       if (b.pulse > 0) { ctx.save(); ctx.globalAlpha = b.pulse; ctx.fillStyle = '#7dff9a'; ctx.beginPath(); ctx.arc(b.x + b.w / 2, b.y + b.h / 2, 60 + (0.8 - b.pulse) * 90, 0, 7); ctx.fill(); ctx.restore(); }
       this.shadow(b.x + b.w / 2, b.y + b.h, b.w * 0.62, 0.9);

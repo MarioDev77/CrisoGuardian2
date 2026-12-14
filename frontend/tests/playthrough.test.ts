@@ -6,12 +6,12 @@ import { layouts } from '../src/game/levels/layouts';
 import { recyclingGoalFor } from '../src/game/recyclingGoals';
 
 class FakeAssets {
-  scenes = new Map(); tiles = new Map(); meta = {};
+  scenes = new Map(); tiles = new Map(); meta = {}; geyserAnimation = { width: 1024, height: 1024 };
   size() { return { w: 48, h: 40 }; }
   src() { return null; } has() { return true; }
   draw() { /* no-op */ } region() { /* no-op */ }
 }
-interface Internals { update(dt: number): void; recycleGoalComplete(): boolean; missionWasteRequired: Set<string>; bins: { sprite: string }[]; p: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; shield: number; onGround: boolean; vx: number; dieT: number }; world: { width: number; goal: { x: number }; bins: { x:number;y:number }[]; waste: {x:number;y:number;type:string}[]; decor: {hazard:boolean}[]; ladders: { x: number; y: number; w: number; h: number }[]; surfaces: { x: number; w: number; top: number; kind:string; solid: boolean }[] }; boss: { state: string } | null; ended: boolean; deliveries: { id:string; material:string }[]; setControl(c: string, v: boolean): void; keys: Record<string, boolean> }
+interface Internals { update(dt: number): void; recycleGoalComplete(): boolean; missionWasteRequired: Set<string>; bins: { sprite: string }[]; p: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; shield: number; inv: number; onGround: boolean; vx: number; dieT: number }; enemies: unknown[]; world: { width: number; goal: { x: number }; bins: { x:number;y:number }[]; waste: {x:number;y:number;type:string}[]; decor: {x:number;y:number;tile:string;scale:number;hazard:boolean;hazardType?:string}[]; ladders: { x: number; y: number; w: number; h: number }[]; surfaces: { x: number; w: number; top: number; kind:string; solid: boolean }[] }; boss: { state: string } | null; ended: boolean; deliveries: { id:string; material:string }[]; setControl(c: string, v: boolean): void; keys: Record<string, boolean> }
 
 function makeEngine(level: number, done: { won: boolean; lost: boolean }) {
   const canvas = document.createElement('canvas');
@@ -70,6 +70,26 @@ describe('layouts', () => {
       expect(Math.max(...platforms.map((surface) => 220 - surface.y))).toBeLessThanOrEqual(70);
     }
     expect(e.world.decor.some((decoration) => decoration.hazard)).toBe(true);
+  });
+  it('fase 11 não esconde perigos atrás de plataformas e o gêiser avisa antes de causar dano', () => {
+    const e = makeEngine(10, { won: false, lost: false });
+    const hazards = e.world.decor.filter((d) => d.hazard);
+    expect(hazards.length).toBeGreaterThan(0);
+    for (const d of hazards) {
+      const size = new FakeAssets().size(); const width = 138; const height = size.h * width / size.w;
+      expect(e.world.surfaces.some((s) => s.kind !== 'ground' && s.x < d.x + width / 2 && s.x + s.w > d.x - width / 2 && s.top < d.y && s.top > d.y - height), `perigo ${d.tile} reposicionado fora da plataforma`).toBe(false);
+      expect(e.world.decor.some((other) => !other.hazard && other.x + size.w * other.scale / 2 > d.x - width / 2 && other.x - size.w * other.scale / 2 < d.x + width / 2 && other.y > d.y - height && other.y - size.h * other.scale < d.y), `perigo ${d.tile} sem pedra à frente`).toBe(false);
+    }
+    const geyser = hazards.find((d) => d.hazardType === 'geyser');
+    expect(geyser, JSON.stringify(hazards.map((d) => ({ tile:d.tile, x:Math.round(d.x) })))).toBeDefined();
+    e.enemies = []; e.boss = null;
+    for (const d of hazards) if (d.hazardType !== 'geyser') d.hazard = false;
+    e.p.hp = 99; e.p.x = geyser!.x - e.p.w / 2 - 100; e.p.y = geyser!.y - e.p.h; e.p.onGround = true;
+    for (let i = 0; i < 80; i++) e.update(1 / 60);
+    expect(e.p.hp).toBe(99);
+    e.p.x = geyser!.x - e.p.w / 2; e.p.y = geyser!.y - e.p.h; e.p.onGround = true; e.p.inv = 0;
+    for (let i = 0; i < 30; i++) e.update(1 / 60);
+    expect(e.p.hp).toBeLessThan(99);
   });
   it('blocks the portal until every mission item is delivered', () => {
     const e = makeEngine(0, { won: false, lost: false });

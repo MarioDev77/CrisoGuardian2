@@ -8,7 +8,7 @@ export const VIEW_H = 600;
 
 export interface WSurface { x: number; y: number; w: number; h: number; kind: Surface['kind']; tile: string; rows: number; solid: boolean; top: number }
 export interface WLadder extends Rect { }
-export interface WDecor { x: number; y: number; tile: string; scale: number; hazard: boolean }
+export interface WDecor { x: number; y: number; tile: string; scale: number; hazard: boolean; hazardType?: 'geyser' }
 export interface Spawn<T> { x: number; y: number; type: T; minX?: number; maxX?: number }
 export interface World {
   layout: Layout; index: number; scale: number; screenW: number; width: number; bottom: number;
@@ -37,17 +37,17 @@ const ISLAND_HAZARDS: Record<number, { tiles: string[]; w: number; count: number
   15: { tiles: ['p16_d_espinhos'], w: 140, count: 7 },
 };
 
-/** Espalha obstáculos perigosos (1 por trecho largo de chão), longe do início, do portal, do chefe, das lixeiras e de caixas, para sempre poderem ser pulados. */
+/** Espalha obstáculos perigosos sobre chão aberto, sem os esconder atrás de plataformas ou decoração. */
 function placeHazards(w: { index: number; scale: number; goal: { x: number }; start: { x: number }; bins: { x: number }[]; bossAt: { x: number } | null; decor: WDecor[]; surfaces: WSurface[] }, assets: Assets, rnd: () => number): void {
   const cfg = ISLAND_HAZARDS[w.index]; if (!cfg) return;
   const grounds = w.surfaces.filter((g) => g.kind === 'ground' && g.w >= 220 && g.x + g.w > 560 && g.x < w.goal.x - 380).sort((a, b) => a.x - b.x);
   if (!grounds.length) return;
   const crates = w.surfaces.filter((c) => c.kind === 'crates');
-  // candidatos a cada ~460 px em todos os trechos de chão (com folga p/ pular dos dois lados), sorteando um pequeno desvio
+  // Várias posições candidatas por trecho permitem desviar de pedras e plataformas sem deixar o perigo escondido.
   const cands: { x: number; top: number }[] = [];
   for (const g of grounds) {
     const half = cfg.w / 2 + 45, lo = Math.max(g.x + half, 520), hi = Math.min(g.x + g.w - half, w.goal.x - 380);
-    for (let x = lo + 40; x <= hi; x += 460) cands.push({ x: Math.min(hi, x + (rnd() - 0.5) * 120), top: g.top });
+    for (let x = lo; x <= hi; x += 160) cands.push({ x: Math.min(hi, Math.max(lo, x + (rnd() - 0.5) * 48)), top: g.top });
   }
   let placed = 0;
   for (const c of cands) {
@@ -57,8 +57,17 @@ function placeHazards(w: { index: number; scale: number; goal: { x: number }; st
     if (w.bossAt && Math.abs(x - w.bossAt.x) < 420) continue;
     if (w.bins.some((b) => Math.abs(b.x - x) < 170)) continue;
     if (w.decor.some((d) => d.hazard && Math.abs(d.x - x) < 260)) continue;
-    if (crates.some((cr) => x + cfg.w / 2 + 40 > cr.x && x - cfg.w / 2 - 40 < cr.x + cr.w && cr.y < c.top + 4 && cr.y > c.top - 260)) continue;
-    w.decor.push({ x, y: c.top, tile, scale: cfg.w / sz.w, hazard: true }); placed++;
+    const imageH = sz.h * cfg.w / sz.w;
+    const coveredByPlatform = w.surfaces.some((surface) => surface.kind !== 'ground'
+      && surface.x < x + cfg.w / 2 && surface.x + surface.w > x - cfg.w / 2
+      && surface.top < c.top && surface.top > c.top - imageH);
+    const hiddenByDecor = w.decor.some((d) => {
+      const ds = assets.size(d.tile), dw = ds.w * d.scale, dh = ds.h * d.scale;
+      return d.x + dw / 2 > x - cfg.w / 2 && d.x - dw / 2 < x + cfg.w / 2
+        && d.y > c.top - imageH && d.y - dh < c.top;
+    });
+    if (coveredByPlatform || hiddenByDecor || crates.some((cr) => x + cfg.w / 2 + 40 > cr.x && x - cfg.w / 2 - 40 < cr.x + cr.w && cr.y < c.top + 4 && cr.y > c.top - 260)) continue;
+    w.decor.push({ x, y: c.top, tile, scale: cfg.w / sz.w, hazard: true, ...(tile === 'p11_custom_geyser' ? { hazardType: 'geyser' as const } : {}) }); placed++;
   }
 }
 

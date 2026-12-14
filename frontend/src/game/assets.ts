@@ -187,6 +187,8 @@ export class Assets {
   recyclingBins = new Map<string, HTMLImageElement>();
   /** Atlas PNG RGBA de 16 resíduos, gerado no ChatGPT e fatiado diretamente no drawImage. */
   recyclingWasteAtlas: HTMLImageElement | null = null;
+  /** Folha 4×4 gerada no Gemini para a erupção escalonada do gêiser da fase 11. */
+  geyserAnimation: HTMLImageElement | null = null;
   /** Tira PNG RGBA em quatro poses para o saco azul disparado pelos chefes. */
   private bossProjectile: HTMLImageElement | null = null;
   /** Portais e chefes exclusivos de cada bioma (fases 9–16), por índice de fase: assets/islands/<bioma>/{portal,boss}_custom.png. */
@@ -250,6 +252,7 @@ export class Assets {
       fetch('/assets/islands/catalog.json').then((r) => r.json() as Promise<{index:number;slug:string;layers:Record<string,string>}[]>),
     ]);
     this.recyclingWasteAtlas = await loadImage('/assets/learning/recycling-waste-sprites.png').catch(() => null);
+    this.geyserAnimation = await loadImage('/assets/islands/vulcao/player-kit/obstacle_geyser_animation.png').catch(() => null);
     this.atlas = atlas;
     this.spriteAtlasV2 = actorAtlas;
     this.actorMeta = actorMeta;
@@ -472,6 +475,18 @@ export class Assets {
     const cellW = img.width / 4, cellH = img.height / 4;
     const sx = (index % 4) * cellW, sy = Math.floor(index / 4) * cellH;
     ctx.drawImage(img, sx, sy, cellW, cellH, x - w / 2, y - h / 2, w, h);
+    return true;
+  }
+
+  /** Desenha um quadro da folha 4×4 do gêiser, sem recriar nem alterar a arte. */
+  drawGeyserFrame(ctx: CanvasRenderingContext2D, frame: number, x: number, baseline: number, width: number): boolean {
+    const img = this.geyserAnimation;
+    if (!img || img.width % 4 || img.height % 4) return false;
+    const index = Math.max(0, Math.min(15, Math.trunc(frame)));
+    const cellW = img.width / 4, cellH = img.height / 4;
+    const sx = index % 4 * cellW, sy = Math.floor(index / 4) * cellH;
+    const height = width * cellH / cellW;
+    ctx.drawImage(img, sx, sy, cellW, cellH, x - width / 2, baseline - height, width, height);
     return true;
   }
 
