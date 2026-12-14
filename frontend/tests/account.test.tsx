@@ -52,5 +52,5 @@ describe('cadastro e perfil', () => {
     const on = await mount(<AccountCreatedBadge show onDone={onDone} />); expect(on.textContent).toContain('Conta criada com sucesso');
     await act(async () => { vi.advanceTimersByTime(5000); }); expect(onDone).toHaveBeenCalledTimes(1); vi.useRealTimers();
   });
-  it('a versão do jogo é 1.1.3.0', () => { expect(APP_VERSION).toBe('1.1.3.0'); });
+  it('a versão do jogo é 1.1.4.0', () => { expect(APP_VERSION).toBe('1.1.4.0'); });
 });
