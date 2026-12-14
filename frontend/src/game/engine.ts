@@ -37,6 +37,8 @@ export class Engine {
   private ctx: CanvasRenderingContext2D;
   private raf = 0; private last = 0; private t = 0;
   private world!: World;
+  /** Geometria estática já rasterizada em um canvas do mapa; evita redesenhar plataformas e decoração em todos os quadros. */
+  private staticWorldCanvas: HTMLCanvasElement | null = null;
   private keys: Record<Control, boolean> = { left: false, right: false, jump: false, shoot: false, special: false, up: false, down: false };
   private jumpWas = false; private specialWas = false;
   /** Máquina de estados da animação do herói; `interactT` = pose de interação; `shotPending` = tiro aguardando o quadro ativo do golpe. */
@@ -92,6 +94,7 @@ export class Engine {
     this.unsubSettings = subscribeSettings(() => this.resize());
     this.resizeObs = new ResizeObserver(() => this.resize()); this.resizeObs.observe(canvas.parentElement ?? canvas);
     this.resize();
+    this.buildStaticWorld();
   }
   private kd = (e: KeyboardEvent) => { if (import.meta.env.DEV && e.code === 'F3') { e.preventDefault(); this.debug = !this.debug; return; } this.onKey(e, true); };
   private ku = (e: KeyboardEvent) => this.onKey(e, false);
@@ -156,6 +159,36 @@ export class Engine {
     const aspect = r.width / Math.max(1, r.height);
     this.vw = Math.max(640, Math.min(1760, Math.round(VIEW_H * aspect)));
     this.cam = Math.max(0, Math.min(this.cam, Math.max(0, this.world.width - this.vw)));
+  }
+
+  /** Desenha uma vez os elementos que nunca se movem durante a fase. */
+  private buildStaticWorld(): void {
+    if (typeof CanvasRenderingContext2D === 'undefined') return;
+    const scale = Math.min(this.canvas.width / Math.max(1, this.vw), this.canvas.height / VIEW_H);
+    const layer = document.createElement('canvas');
+    layer.width = Math.max(1, Math.ceil(this.world.width * scale));
+    layer.height = Math.max(1, Math.ceil(VIEW_H * scale));
+    const layerCtx = layer.getContext('2d'); if (!layerCtx) return;
+    const screenCtx = this.ctx; this.ctx = layerCtx;
+    try {
+      layerCtx.scale(scale, scale);
+      const esc = this.assets.src('ob_escada');
+      if (esc) for (const l of this.world.ladders) {
+        const sc = l.w / esc.w, seg = esc.h * sc;
+        for (let y = l.y + l.h - seg; y > l.y - seg + 1; y -= seg) {
+          const top = Math.max(y, l.y), part = y + seg - top;
+          this.assets.region(layerCtx, esc.img, esc.x, esc.y + (esc.h - part / sc), esc.w, part / sc, l.x, top, l.w, part);
+        }
+      }
+      for (const d of this.world.decor) if (!d.hazard) {
+        if (!/coin|ring|cloud/i.test(d.tile)) this.shadow(d.x, d.y + 2, Math.min(90, this.assets.size(d.tile).w * d.scale * 0.42), 0.7);
+        this.assets.draw(layerCtx, d.tile, d.x, d.y + 2, { scale: d.scale, anchor: 'feet' });
+      }
+      for (const sf of this.world.surfaces) this.drawSurface(sf);
+      for (const d of this.world.decor) if (d.hazard && d.hazardType !== 'geyser')
+        this.assets.draw(layerCtx, d.tile, d.x, d.y, { scale: d.scale, anchor: 'feet' });
+    } finally { this.ctx = screenCtx; }
+    this.staticWorldCanvas = layer;
   }
 
   // ---------------------------------------------------------------- physics
@@ -785,21 +818,15 @@ export class Engine {
     }
     ctx.translate(-cam, 0);
     const vis = (x: number, wd: number) => x + wd > cam - 80 && x < cam + VIEW_W + 80;
-
-    // ladders
-    const esc = a.src('ob_escada');
-    if (esc) for (const l of w.ladders) {
-      if (!vis(l.x, l.w)) continue; const sc = l.w / esc.w; const seg = esc.h * sc;
-      for (let y = l.y + l.h - seg; y > l.y - seg + 1; y -= seg) { const top = Math.max(y, l.y); const part = (y + seg) - top; a.region(ctx, esc.img, esc.x, esc.y + (esc.h - part / sc), esc.w, part / sc, l.x, top, l.w, part); }
+    // Cenário físico estático é uma única imagem pré-renderizada. Só os elementos
+    // animados e entidades continuam sendo desenhados individualmente a cada quadro.
+    if (this.staticWorldCanvas) {
+      const sx = Math.max(0, cam) * (this.staticWorldCanvas.width / w.width);
+      const sw = Math.min(this.staticWorldCanvas.width - sx, VIEW_W * (this.staticWorldCanvas.width / w.width));
+      if (sw > 0) ctx.drawImage(this.staticWorldCanvas, sx, 0, sw, this.staticWorldCanvas.height, Math.max(0, cam), 0, sw / (this.staticWorldCanvas.width / w.width), VIEW_H);
     }
-    for (const d of w.decor) if (!d.hazard && vis(d.x - 80, 160)) {
-      if (!/coin|ring|cloud/i.test(d.tile)) this.shadow(d.x, d.y + 2, Math.min(90, a.size(d.tile).w * d.scale * 0.42), 0.7);
-      a.draw(ctx, d.tile, d.x, d.y + 2, { scale: d.scale, anchor: 'feet' });
-    }
-    for (const sf of w.surfaces) if (vis(sf.x, sf.w)) this.drawSurface(sf);
-    // O relevo dos perigos fica sempre à frente das plataformas, para não esconder espinhos ou saídas de lava.
-    for (const d of w.decor) if (d.hazard && vis(d.x - 100, 200)) {
-      if (d.hazardType === 'geyser' && a.drawGeyserFrame && a.geyserAnimation) {
+    for (const d of w.decor) if (d.hazard && d.hazardType === 'geyser' && vis(d.x - 100, 200)) {
+      if (a.drawGeyserFrame && a.geyserAnimation) {
         const state = this.geyserStates.get(d);
         const frame = !state || state.phase === 'idle' ? Math.floor(this.t * 2) % 4
           : state.phase === 'warning' ? 4 + Math.min(3, Math.floor(state.t / 0.4))
