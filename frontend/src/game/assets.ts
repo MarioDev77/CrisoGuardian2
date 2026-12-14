@@ -262,28 +262,30 @@ export class Assets {
     for (const names of this.actorCycles.values()) names.sort((a,b) => actorMeta.frames[a]!.index - actorMeta.frames[b]!.index);
     this.meta = meta;
     const binMaterials = ['papel','plastico','metal','vidro','fruta','restos','folhas','bateria','eletronico','tinta'];
+    // Os sprites individuais completos são a fonte principal para todas as missões.
+    // A atlas de quatro cores é apenas compatibilidade para projetos sem os arquivos novos.
+    await Promise.all(binMaterials.map(async (material) => {
+      try {
+        const img = await loadImage(`/assets/learning/recycling-bins/${material}.png`);
+        const name = `recycle-bin-${material}`;
+        this.tiles.set(name, img); this.fit.set(name, 40 / img.width); this.recyclingBins.set(material, img);
+      } catch { /* a atlas legada fornece um fallback para quatro materiais */ }
+    }));
     try {
       const atlas = await loadImage('/assets/learning/recycling-bin-colors.png');
       this.recyclingBinColors = atlas;
       const colorIndex: Record<string, number> = { plastico: 0, papel: 1, metal: 2, vidro: 3 };
       for (const [material, index] of Object.entries(colorIndex)) {
+        if (this.recyclingBins.has(material)) continue;
         const frameW = Math.floor(atlas.width / 4), c = document.createElement('canvas');
         c.width = frameW; c.height = atlas.height;
         const ctx = c.getContext('2d');
         if (!ctx) continue;
-        // Recorta o sprite gerado, sem redesenhar ou modificar sua arte.
         ctx.drawImage(atlas, index * frameW, 0, frameW, atlas.height, 0, 0, frameW, atlas.height);
         const img = c as unknown as HTMLImageElement, name = `recycle-bin-${material}`;
         this.tiles.set(name, img); this.fit.set(name, 40 / img.width); this.recyclingBins.set(material, img);
       }
-    } catch { /* mantém as artes antigas quando o atlas novo não carrega */ }
-    await Promise.all(binMaterials.filter((material) => !this.recyclingBins.has(material)).map(async (material) => {
-      try {
-        const img = await loadImage(`/assets/learning/recycling-bins/${material}.png`);
-        const name = `recycle-bin-${material}`;
-        this.tiles.set(name, img); this.fit.set(name, 40 / img.width); this.recyclingBins.set(material, img);
-      } catch { /* mantém as lixeiras temáticas originais se um sprite não carregar */ }
-    }));
+    } catch { /* sem atlas: as fases seguem com os sprites que carregaram */ }
     // catálogo de sprites por fase (terreno modular, caixas, lixeiras, decoração): public/assets/phases/catalog.json
     const catalog = await fetch('/assets/phases/catalog.json').then((r) => r.json() as Promise<CatalogEntry[]>).catch(() => [] as CatalogEntry[]);
     await Promise.all(catalog.map(async (e) => {
@@ -318,8 +320,9 @@ export class Assets {
       // chefe próprio só existe em Vulcão Verde e Guardião do Planeta: não pede os outros (evita 404 no console)
       await Promise.all([PORTAL_ISLANDS.has(island.slug) ? optional('portal_custom.png', this.islandPortals) : Promise.resolve(), BOSS_ISLANDS.has(island.slug) ? optional('boss_custom.png', this.islandBosses) : Promise.resolve()]);
       if (island.slug === 'vulcao') {
+        try { this.customIslandBackgrounds.set(island.index, await loadImage(`/assets/islands/${island.slug}/background_custom_v2.jpeg`)); }
+        catch { await optional('background_custom.png', this.customIslandBackgrounds); }
         await Promise.all([
-          optional('background_custom.png', this.customIslandBackgrounds),
           optional('boss_animations.png', this.islandBossAnimations),
         ]);
       }

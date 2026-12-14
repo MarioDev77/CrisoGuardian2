@@ -113,9 +113,13 @@ test('fase 8 inicia no navegador e responde a movimento e habilidade', async ({ 
 test('Mapa 2 e fase 11 carregam os novos assets e a rota responde no navegador', async ({ page }) => {
   const failedRequests: string[] = [];
   const failedAssetResponses: string[] = [];
+  let loadedPhase11Background = false;
   const pageErrors: string[] = [];
   page.on('requestfailed', (request) => failedRequests.push(request.url()));
-  page.on('response', (response) => { if (/background_custom\.png|boss_animations\.png/.test(response.url()) && response.status() !== 200) failedAssetResponses.push(`${response.status()} ${response.url()}`); });
+  page.on('response', (response) => {
+    if (/background_custom(?:_v2)?\.(?:png|jpeg)|boss_animations\.png|player-kit/.test(response.url()) && response.status() !== 200) failedAssetResponses.push(`${response.status()} ${response.url()}`);
+    if (response.url().includes('background_custom_v2.jpeg') && response.status() === 200) loadedPhase11Background = true;
+  });
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.addInitScript(() => {
     localStorage.setItem('crisoverde-rust-progress-v2', JSON.stringify({ unlocked: 11, stars: Array(16).fill(0), coins: 0, best: Array(16).fill(0) }));
@@ -145,7 +149,8 @@ test('Mapa 2 e fase 11 carregam os novos assets e a rota responde no navegador',
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'Pausado' })).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect.poll(() => failedRequests.filter((url) => /background_custom\.png|boss_animations\.png/.test(url))).toEqual([]);
+  expect(loadedPhase11Background).toBe(true);
+  await expect.poll(() => failedRequests.filter((url) => /background_custom(?:_v2)?\.(?:png|jpeg)|boss_animations\.png/.test(url))).toEqual([]);
   expect(failedAssetResponses).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

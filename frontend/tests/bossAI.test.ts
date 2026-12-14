@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PHASES, PHASE_TIME, AIM_LOCK, WALL_STUN, phaseFor, onDamaged, stepBoss, pickAttack, kill, bossHarmful, initBoss, type BossAi, type BossCtx, type BossState } from '../src/game/bossAI';
+import { PHASES, PHASE_TIME, AIM_LOCK, WALL_STUN, phaseFor, onDamaged, stepBoss, pickAttack, kill, bossHarmful, bossFlipForDirection, initBoss, type BossAi, type BossCtx, type BossState } from '../src/game/bossAI';
 
 function rng(seed: number) { let a = seed; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const mk = (o: Partial<BossAi> = {}, rand = rng(1)): BossAi => ({ ...initBoss(rand), dir: -1, vx: 0, vy: 0, onGround: true, x: 1000, y: 220, w: 120, h: 180, hp: 28, maxHp: 28, ...o });
@@ -39,6 +39,14 @@ describe('fases', () => {
 });
 
 describe('ataques', () => {
+  it('sprite do boss encara a direção em que se move', () => {
+    expect(bossFlipForDirection(1)).toBe(false); // sprite original encara a direita
+    expect(bossFlipForDirection(-1)).toBe(true);
+    const b = mk({ state: 'windup', atk: 'leap', aimX: -1000, x: 1000 }); b.stateT = PHASES[1].windup.leap;
+    stepBoss(b, ctx({ dx: -2000 }));
+    expect(b.state).toBe('leap'); expect(b.vx).toBe(-420); expect(b.dir).toBe(-1);
+  });
+
   it('toda transição é legal: sempre há aviso antes da ação e recuperação depois (3 fases, 5 min simulados)', () => {
     const ok: Record<BossState, BossState[]> = { idle: ['windup', 'phase', 'dead'], windup: ['charge', 'leap', 'spit', 'phase', 'dead'], charge: ['recover', 'phase', 'dead'], leap: ['recover', 'phase', 'dead'], spit: ['recover', 'phase', 'dead'], recover: ['idle', 'phase', 'dead'], phase: ['idle', 'dead'], dead: [] };
     for (const phase of [1, 2, 3] as const) {

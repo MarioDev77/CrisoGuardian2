@@ -127,7 +127,7 @@ export function stepBoss(b: BossAi, c: BossCtx): BossEvent[] {
       if (b.stateT < t - AIM_LOCK && c.playerAlive) b.aimX = cx + c.dx; // o alvo acompanha o herói até travar
       if (b.stateT >= t) {
         if (a === 'charge') { b.dir = b.aimX >= cx ? 1 : -1; enter(b, 'charge'); b.vx = b.dir * pr.chargeSpeed; }
-        else if (a === 'leap') { enter(b, 'leap'); b.vy = -1100; b.vx = Math.max(-420, Math.min(420, (b.aimX - cx) / 0.9)); b.onGround = false; }
+        else if (a === 'leap') { enter(b, 'leap'); b.vy = -1100; b.vx = Math.max(-420, Math.min(420, (b.aimX - cx) / 0.9)); if (Math.abs(b.vx) > 1) b.dir = b.vx > 0 ? 1 : -1; b.onGround = false; }
         else { enter(b, 'spit'); b.spitLeft = pr.spit?.count ?? 0; b.spitT = 0; }
       }
       return ev;
@@ -160,6 +160,9 @@ export function stepBoss(b: BossAi, c: BossCtx): BossEvent[] {
     }
   }
 }
+
+/** Os sprites de boss do jogo têm orientação base voltada para a direita. */
+export function bossFlipForDirection(dir: -1 | 1): boolean { return dir < 0; }
 
 /** Corpo que o herói acerta (tiros e pisão): a caixa inteira. */
 export const bossBody = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x, y: b.y, w: b.w, h: b.h });

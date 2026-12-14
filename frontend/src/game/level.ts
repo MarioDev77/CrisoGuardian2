@@ -29,7 +29,7 @@ function mulberry32(a: number) {
 const ISLAND_HAZARDS: Record<number, { tiles: string[]; w: number; count: number }> = {
   8: { tiles: ['p09_d_espinhos', 'p09_d_estacas'], w: 140, count: 7 },
   9: { tiles: ['p10_d_espinhos'], w: 140, count: 7 },
-  10: { tiles: ['p11_d_brasa', 'p11_d_fogo'], w: 150, count: 7 },
+  10: { tiles: ['p11_custom_spikes', 'p11_custom_lava_pool', 'p11_custom_geyser', 'p11_custom_spiked_ball', 'p11_custom_saw', 'p11_custom_fireball', 'p11_custom_rock', 'p11_custom_flail', 'p11_custom_flame', 'p11_custom_lava_rock', 'p11_custom_vine'], w: 138, count: 9 },
   11: { tiles: ['p12_d_espinhos'], w: 140, count: 7 },
   12: { tiles: ['p13_d_estacas', 'p13_d_estacas'], w: 110, count: 7 },
   13: { tiles: ['p14_d_coral3'], w: 100, count: 7 },

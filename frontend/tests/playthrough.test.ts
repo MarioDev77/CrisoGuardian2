@@ -11,7 +11,7 @@ class FakeAssets {
   src() { return null; } has() { return true; }
   draw() { /* no-op */ } region() { /* no-op */ }
 }
-interface Internals { update(dt: number): void; recycleGoalComplete(): boolean; missionWasteRequired: Set<string>; p: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; shield: number; onGround: boolean; vx: number; dieT: number }; world: { width: number; goal: { x: number }; bins: { x:number;y:number }[]; waste: {x:number;y:number;type:string}[]; ladders: { x: number; y: number; w: number; h: number }[]; surfaces: { x: number; w: number; top: number; kind:string; solid: boolean }[] }; boss: { state: string } | null; ended: boolean; deliveries: { id:string; material:string }[]; setControl(c: string, v: boolean): void; keys: Record<string, boolean> }
+interface Internals { update(dt: number): void; recycleGoalComplete(): boolean; missionWasteRequired: Set<string>; bins: { sprite: string }[]; p: { x: number; y: number; w: number; h: number; hp: number; maxHp: number; shield: number; onGround: boolean; vx: number; dieT: number }; world: { width: number; goal: { x: number }; bins: { x:number;y:number }[]; waste: {x:number;y:number;type:string}[]; decor: {hazard:boolean}[]; ladders: { x: number; y: number; w: number; h: number }[]; surfaces: { x: number; w: number; top: number; kind:string; solid: boolean }[] }; boss: { state: string } | null; ended: boolean; deliveries: { id:string; material:string }[]; setControl(c: string, v: boolean): void; keys: Record<string, boolean> }
 
 function makeEngine(level: number, done: { won: boolean; lost: boolean }) {
   const canvas = document.createElement('canvas');
@@ -48,6 +48,26 @@ describe('layouts', () => {
         expect(e.world.surfaces.some((surface) => surface.kind !== 'ground' && surface.x < bin.x + 55 && surface.x + surface.w > bin.x - 55 && surface.top < bin.y && surface.top > bin.y - 150), `fase ${index + 1} bin clearance`).toBe(false);
       }
     });
+  });
+  it('uses the provided individual material bin throughout every phase', () => {
+    layouts.forEach((_, index) => {
+      const e = makeEngine(index, { won: false, lost: false });
+      expect(e.bins.length, `fase ${index + 1}`).toBeGreaterThan(0);
+      expect(e.bins.every((bin) => bin.sprite === `recycle-bin-${recyclingGoalFor(index)}`), `fase ${index + 1}`).toBe(true);
+    });
+  });
+  it('fase 11 has small, jumpable ground gaps and stepped player platforms', () => {
+    const e = makeEngine(10, { won: false, lost: false });
+    const parts = layouts[10]!.parts!;
+    expect(parts).toHaveLength(5);
+    for (const part of parts) {
+      const ground = part.surfaces.filter((surface) => surface.kind === 'ground').sort((a, b) => a.x - b.x);
+      for (let i = 1; i < ground.length; i++) expect(ground[i]!.x - ground[i - 1]!.x - ground[i - 1]!.w).toBeLessThanOrEqual(45);
+      const platforms = part.surfaces.filter((surface) => surface.kind !== 'ground');
+      expect(platforms.length).toBeGreaterThan(0);
+      expect(Math.max(...platforms.map((surface) => 220 - surface.y))).toBeLessThanOrEqual(70);
+    }
+    expect(e.world.decor.some((decoration) => decoration.hazard)).toBe(true);
   });
   it('blocks the portal until every mission item is delivered', () => {
     const e = makeEngine(0, { won: false, lost: false });

@@ -5628,5 +5628,405 @@
     "capPx": 0,
     "surfaceInset": 0,
     "lip": 0
+  },
+  {
+    "name": "p11_custom_ground",
+    "phase": 11,
+    "category": "terrain",
+    "role": "ground",
+    "src": "/assets/islands/vulcao/player-kit/ground_grass.png",
+    "w": 128,
+    "h": 46,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 128,
+      "h": 46
+    },
+    "issues": [],
+    "modular": true,
+    "capPx": 26,
+    "surfaceInset": 0,
+    "lip": 0.1
+  },
+  {
+    "name": "p11_custom_ledge",
+    "phase": 11,
+    "category": "terrain",
+    "role": "ledge",
+    "src": "/assets/islands/vulcao/player-kit/platform_wide.png",
+    "w": 64,
+    "h": 20,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 20
+    },
+    "issues": [],
+    "modular": true,
+    "capPx": 13,
+    "surfaceInset": 0,
+    "lip": 0.1
+  },
+  {
+    "name": "p11_custom_bridge",
+    "phase": 11,
+    "category": "terrain",
+    "role": "bridge",
+    "src": "/assets/islands/vulcao/player-kit/platform_long.png",
+    "w": 100,
+    "h": 25,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 25
+    },
+    "issues": [],
+    "modular": true,
+    "capPx": 20,
+    "surfaceInset": 0,
+    "lip": 0.1
+  },
+  {
+    "name": "p11_custom_crystal",
+    "phase": 11,
+    "category": "terrain",
+    "role": "ledge",
+    "src": "/assets/islands/vulcao/player-kit/platform_crystal.png",
+    "w": 70,
+    "h": 56,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 70,
+      "h": 56
+    },
+    "issues": [],
+    "modular": true,
+    "capPx": 14,
+    "surfaceInset": 0,
+    "lip": 0.1
+  },
+  {
+    "name": "p11_custom_wide",
+    "phase": 11,
+    "category": "terrain",
+    "role": "ledge",
+    "src": "/assets/islands/vulcao/player-kit/platform_long.png",
+    "w": 100,
+    "h": 25,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 25
+    },
+    "issues": [],
+    "modular": true,
+    "capPx": 20,
+    "surfaceInset": 0,
+    "lip": 0.1
+  },
+  {
+    "name": "p11_custom_small",
+    "phase": 11,
+    "category": "terrain",
+    "role": "ledge",
+    "src": "/assets/islands/vulcao/player-kit/platform_small.png",
+    "w": 70,
+    "h": 58,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 70,
+      "h": 58
+    },
+    "issues": [],
+    "modular": true,
+    "capPx": 14,
+    "surfaceInset": 0,
+    "lip": 0.1
+  },
+  {
+    "name": "p11_custom_waterfall",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/waterfall.png",
+    "w": 180,
+    "h": 146,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 180,
+      "h": 146
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_arch",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/arch.png",
+    "w": 160,
+    "h": 128,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 160,
+      "h": 128
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_bush",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/bush.png",
+    "w": 85,
+    "h": 55,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 85,
+      "h": 55
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_rock",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_rock.png",
+    "w": 56,
+    "h": 56,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 56,
+      "h": 56
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_spiked_ball",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_spiked_ball.png",
+    "w": 48,
+    "h": 49,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 49
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_flail",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_flail.png",
+    "w": 42,
+    "h": 72,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 42,
+      "h": 72
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_spikes",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_spikes.png",
+    "w": 92,
+    "h": 47,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 92,
+      "h": 47
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_flame",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_flame.png",
+    "w": 60,
+    "h": 68,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 68
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_lava_pool",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_lava_pool.png",
+    "w": 112,
+    "h": 33,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 112,
+      "h": 33
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_geyser",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_geyser.png",
+    "w": 56,
+    "h": 68,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 56,
+      "h": 68
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_lava_rock",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_lava_rock.png",
+    "w": 48,
+    "h": 64,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 64
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_fireball",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_fireball.png",
+    "w": 32,
+    "h": 58,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 58
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_saw",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_saw.png",
+    "w": 40,
+    "h": 47,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 40,
+      "h": 47
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
+  },
+  {
+    "name": "p11_custom_vine",
+    "phase": 11,
+    "category": "props",
+    "role": "decoration",
+    "src": "/assets/islands/vulcao/player-kit/obstacle_vine.png",
+    "w": 46,
+    "h": 60,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 46,
+      "h": 60
+    },
+    "issues": [],
+    "modular": false,
+    "capPx": 0,
+    "surfaceInset": 0,
+    "lip": 0
   }
 ]

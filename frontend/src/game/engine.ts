@@ -5,7 +5,7 @@ import { grandeLixoPose, projectileFrame, GRANDE_LIXO_LEVEL } from './bossAnim';
 import { PlayerAnim, ATTACK_FIRE_T, INTERACT_TIME, heroPose, type PlayerState } from './playerAnim';
 import { drawDebugWorld, drawDebugPanel, type DebugState } from './debugOverlay';
 import { AI, stepGround, stepFlyer, bump, kill, hurt as hurtAi, initAi, strikeBox, type TickCtx } from './enemyAI';
-import { stepBoss, AIM_LOCK, onDamaged, kill as killBoss, initBoss, bossBody, bossTouch, bossHarmful, PHASES, type BossEvent } from './bossAI';
+import { stepBoss, AIM_LOCK, onDamaged, kill as killBoss, initBoss, bossBody, bossTouch, bossHarmful, bossFlipForDirection, PHASES, type BossEvent } from './bossAI';
 import { moveBody, moveX, moveY, settle, sweptBox, nearestAlong, playerHurtbox, type Box } from './collision';
 import { actionForCode, DIFFICULTY, getSettings, QUALITY, subscribeSettings, type Action } from '../app/settings';
 import { ENEMIES, WASTE_VALUE, type Bin, type Boss, type Enemy, type EnemySpec, type FloatText, type Particle, type Pickup, type Player, type Rect, type Shot, type Sludge, type Body } from './entities';
@@ -220,7 +220,7 @@ export class Engine {
     if (p.climbing && !ladder) p.climbing = false;
 
     if (p.climbing && ladder) {
-      p.vy = 0; p.vx = dir * 110; moveX(p, p.vx * dt, w.surfaces); p.x = Math.max(ladder.x - 10, Math.min(ladder.x + ladder.w - p.w + 10, p.x)); settle(p, w.surfaces, false);
+      p.vy = 0; p.vx = dir * 110; if (dir !== 0) p.facing = dir as 1 | -1; moveX(p, p.vx * dt, w.surfaces); p.x = Math.max(ladder.x - 10, Math.min(ladder.x + ladder.w - p.w + 10, p.x)); settle(p, w.surfaces, false);
       const cdy = ((this.keys.down ? 1 : 0) - (this.keys.up ? 1 : 0)) * 190 * dt; p.onGround = false; moveY(p, cdy, w.surfaces, true); if (p.onGround && cdy > 0) p.climbing = false; // sólidos ao lado da escada bloqueiam
       p.y = Math.min(p.y, ladder.y + ladder.h - p.h); if (p.y + p.h < ladder.y + 6) { p.y = ladder.y - p.h; p.climbing = false; p.onGround = true; }
       if (wantJump && !this.jumpWas) { p.climbing = false; p.vy = -JUMP_V * (1 + (this.appearance.skills?.jump ?? 0) * 0.06) * 0.75; p.vx = dir * 240; audio.sfx('jump'); }
@@ -229,7 +229,9 @@ export class Engine {
       const maxV = (p.speed > 0 ? 440 : 320) * (1 + (this.appearance.skills?.speed ?? 0) * 0.06);
       const target = dir * maxV; const acc = p.onGround ? 3200 : 2000;
       if (p.hurtT > 0.25) { /* knockback phase */ } else if (dir !== 0) { p.vx += Math.sign(target - p.vx) * acc * dt; if (Math.abs(p.vx - target) < acc * dt) p.vx = target; } else { const f = (p.onGround ? 3000 : 700) * dt; p.vx = Math.abs(p.vx) <= f ? 0 : p.vx - Math.sign(p.vx) * f; }
-      if (dir !== 0) p.facing = dir as 1 | -1;
+      // A orientação acompanha o deslocamento real: ao inverter os controles,
+      // a aceleração ainda pode levar alguns quadros para vencer a inércia.
+      if (Math.abs(p.vx) > 8) p.facing = p.vx > 0 ? 1 : -1;
       if (p.onGround) p.coyote = 0.1; else p.coyote -= dt;
       if (wantJump && !this.jumpWas) p.jumpBuf = 0.12;
       if (p.jumpBuf > 0 && p.coyote > 0) { p.vy = -JUMP_V * (1 + (this.appearance.skills?.jump ?? 0) * 0.06); p.onGround = false; p.coyote = 0; p.jumpBuf = 0; audio.sfx('jump'); this.spawnParts(p.x + p.w / 2, p.y + p.h, '#e8f7d8', 4, 110); }
@@ -574,8 +576,14 @@ export class Engine {
     const src = this.assets.src(sf.tile); if (!src) return; const s = this.world.scale;
     const { img, x: sx, y: sy, w: tw, h: th } = src; const cap = Math.max(4, Math.round(tw * 0.2));
     if (sf.kind === 'crates') { const ch = sf.h / sf.rows; for (let r = 0; r < sf.rows; r++) this.assets.region(this.ctx, img, sx, sy, tw, th, sf.x, sf.top + r * ch, sf.w, ch); return; }
-    if (sf.kind === 'bridge') { const sc = s * 0.85; const dh = th * sc; this.band(img, sx, sy, tw, th, sf.x, sf.top - dh * 0.38, sf.w, dh, Math.round(tw * 0.18), sc); return; }
     const lip = Math.round(th * (this.assets.lipOf?.(sf.tile) ?? 0.1)) * s;
+    // Recortes das plataformas da prancha enviada são sprites inteiros, não tiles.
+    // Desenhar a imagem completa evita repetir o miolo e cortar as laterais ilustradas.
+    if (sf.kind !== 'ground' && sf.tile.startsWith('p11_custom_')) {
+      this.ctx.drawImage(img, sx, sy, tw, th, sf.x, sf.top - lip, sf.w, th * s);
+      return;
+    }
+    if (sf.kind === 'bridge') { const sc = s * 0.85; const dh = th * sc; this.band(img, sx, sy, tw, th, sf.x, sf.top - dh * 0.38, sf.w, dh, Math.round(tw * 0.18), sc); return; }
     if (sf.kind === 'plat') { const topH = Math.round(th * 0.62); this.band(img, sx, sy, tw, topH, sf.x, sf.top - lip, sf.w, topH * s, cap, s); return; }
     const topH = Math.round(th * 0.5);
     // corpo repetido: só as linhas internas (sem a borda irregular de baixo) e espelhado na vertical,
@@ -940,7 +948,7 @@ export class Engine {
     if (b.phase === 3 && st !== 'dead') { ctx.save(); ctx.globalAlpha = 0.18 + 0.1 * Math.sin(t * 8); ctx.fillStyle = '#ff4a2a'; ctx.beginPath(); ctx.ellipse(cx, gy - 80, 110, 130, 0, 0, 7); ctx.fill(); ctx.restore(); } // aura de fúria
     ctx.translate(cx + ox, gy + 6); ctx.scale(sx, sy);
     const gl = this.levelIndex === GRANDE_LIXO_LEVEL ? grandeLixoPose({ state: st, stateT: b.stateT, atk: b.atk, hurt: b.hurt, dying: b.dying, vx: b.vx, t, windup: wind }) : null;
-    const heroDrawn = !!(gl && (a.drawHero?.(ctx, 'grande_lixo', '', gl.anim, gl.index, 0, 0, { flip: b.dir > 0 ? false : true }) ?? false));
+    const heroDrawn = !!(gl && (a.drawHero?.(ctx, 'grande_lixo', '', gl.anim, gl.index, 0, 0, { flip: bossFlipForDirection(b.dir) }) ?? false));
     // chefe exclusivo do bioma (Vulcão Verde): respira, balança ao andar e acompanha a pose de ataque por escala/inclinação
     const bob = st === 'dead' ? 0 : Math.sin(t * 4) * 2;
     const bossFrame = b.hurt > 0 ? 14 : st === 'dead' ? 15 : st === 'windup'
@@ -950,7 +958,7 @@ export class Engine {
       : st === 'spit' ? 13
       : st === 'recover' ? (b.atk === 'leap' ? 11 : Math.floor(t * 2) % 2)
       : Math.abs(b.vx) > 10 ? 2 + Math.floor(t * 8) % 2 : Math.floor(t * 2) % 2;
-    if (!heroDrawn && !(a.drawIslandBoss?.(ctx, this.levelIndex, 0, bob, 0.7, b.dir < 0 ? false : true, bossFrame) ?? false)) a.draw(ctx, name, 0, 0, { scale: 2.1, flip: b.dir > 0 ? false : true });
+    if (!heroDrawn && !(a.drawIslandBoss?.(ctx, this.levelIndex, 0, bob, 0.7, bossFlipForDirection(b.dir), bossFrame) ?? false)) a.draw(ctx, name, 0, 0, { scale: 2.1, flip: bossFlipForDirection(b.dir) });
     ctx.restore();
   }
 

@@ -228,16 +228,18 @@ function partsFor(I) {
   const crates = (x, w, rows = 1) => ({ x, y: 220, w, kind: 'crates', tile: c, rows });
   const dec = (x, n, sc = 1) => ({ x, y: 220, tile: n === 0 ? `${P}_prop` : n === 1 ? `${P}_prop2` : n === 2 ? `${P}_prop3` : `${P}_animal`, scale: sc });
   if (I.n === 11) {
-    // Percurso mais legível do Vulcão Verde: chão contínuo em todas as telas,
-    // plataformas baixas alternadas e sem sprite de animal estático no cenário.
-    const platform = (x, y, w) => ({ x, y, w, kind: 'plat', tile: l });
-    const bridge = (x, y, w) => ({ x, y, w, kind: 'bridge', tile: b });
+    // Percurso revisado com os recortes PNG enviados pelo jogador. Os vãos
+    // são curtos e têm plataformas escalonadas para ensinar a leitura do salto.
+    const floor = (x, w) => ({ x, y: 220, w, kind: 'ground', tile: 'p11_custom_ground' });
+    const platform = (x, y, w, tile = 'p11_custom_ledge') => ({ x, y, w, kind: 'plat', tile });
+    const bridge = (x, y, w) => ({ x, y, w, kind: 'bridge', tile: 'p11_custom_bridge' });
+    const scene = (x, tile, scale = 1) => ({ x, y: 220, tile, scale });
     return [
-      { surfaces: [gr(0, 357), platform(58, 180, 76), bridge(214, 164, 82)], ladders: [], decor: [dec(38, 0, 0.9), dec(310, 2, 0.8)] },
-      { surfaces: [gr(0, 357), platform(112, 176, 82), platform(246, 158, 76)], ladders: [], decor: [dec(40, 1, 0.85), dec(321, 0, 0.8)] },
-      { surfaces: [gr(0, 357), bridge(72, 168, 82), platform(206, 178, 74)], ladders: [], decor: [dec(42, 2, 0.9), dec(314, 1, 0.8)] },
-      { surfaces: [gr(0, 357), platform(88, 178, 78), bridge(231, 160, 80)], ladders: [], decor: [dec(38, 1, 0.85), dec(318, 2, 0.8)] },
-      { surfaces: [gr(0, 357), platform(56, 180, 78), platform(160, 166, 82), bridge(270, 176, 70)], ladders: [], decor: [dec(34, 0, 0.8), dec(315, 2, 0.8)] },
+      { surfaces: [floor(0, 140), floor(170, 187), platform(45, 180, 66, 'p11_custom_small'), platform(143, 157, 72, 'p11_custom_crystal'), bridge(240, 174, 96)], ladders: [], decor: [scene(310, 'p11_custom_arch', 0.35)] },
+      { surfaces: [floor(0, 128), floor(165, 192), platform(24, 180, 68), platform(277, 156, 70, 'p11_custom_crystal')], ladders: [], decor: [] },
+      { surfaces: [floor(0, 137), floor(174, 183), platform(28, 180, 68), platform(248, 157, 95, 'p11_custom_wide')], ladders: [], decor: [] },
+      { surfaces: [floor(0, 112), floor(153, 113), floor(304, 53), platform(15, 179, 70, 'p11_custom_small'), platform(285, 158, 70, 'p11_custom_crystal')], ladders: [], decor: [] },
+      { surfaces: [floor(0, 163), floor(197, 160), platform(42, 181, 66), platform(127, 158, 95, 'p11_custom_wide')], ladders: [], decor: [] },
     ];
   }
   // jitter calculado uma única vez por ponto de emenda (assim o chão sempre fecha em 357)
@@ -272,6 +274,20 @@ for (const I of ISLANDS) {
     layers: Object.fromEntries(['sky', 'far', 'mid', 'near'].map((x) => [x, `/assets/islands/${base}/background/${x}.svg`])),
     tiles: Object.fromEntries(['ground', 'ledge', 'bridge', 'block', 'crate'].map((x) => [x, `/assets/islands/${base}/tiles/${x}.svg`])),
     props: [`/assets/islands/${base}/props.svg`, `/assets/islands/${base}/prop2.svg`, `/assets/islands/${base}/prop3.svg`], animal: `/assets/islands/${base}/animal.svg`, bin: `/assets/islands/${base}/bin.svg`, thumbnail: `/assets/islands/${base}/thumbnail.svg` });
+}
+// Recortes PNG exportados da prancha fornecida para a reconstrução da fase 11.
+// O script mantém só os metadados; nunca desenha nem altera a arte raster original.
+for (const [suffix, image, w, h, role, modular] of [
+  ['ground','ground_grass',128,46,'ground',true],['ledge','platform_wide',64,20,'ledge',true],['bridge','platform_long',100,25,'bridge',true],
+  ['crystal','platform_crystal',70,56,'ledge',true],['wide','platform_long',100,25,'ledge',true],['small','platform_small',70,58,'ledge',true],
+  ['waterfall','waterfall',180,146,'decoration',false],['arch','arch',160,128,'decoration',false],['bush','bush',85,55,'decoration',false],
+  ['rock','obstacle_rock',56,56,'decoration',false],['spiked_ball','obstacle_spiked_ball',48,49,'decoration',false],['flail','obstacle_flail',42,72,'decoration',false],
+  ['spikes','obstacle_spikes',92,47,'decoration',false],['flame','obstacle_flame',60,68,'decoration',false],['lava_pool','obstacle_lava_pool',112,33,'decoration',false],
+  ['geyser','obstacle_geyser',56,68,'decoration',false],['lava_rock','obstacle_lava_rock',48,64,'decoration',false],['fireball','obstacle_fireball',32,58,'decoration',false],
+  ['saw','obstacle_saw',40,47,'decoration',false],['vine','obstacle_vine',46,60,'decoration',false],
+]) {
+  const name = `p11_custom_${suffix}`;
+  if (!catalogEntries.some((entry) => entry.name === name)) catalogEntries.push({ name, phase: 11, category: ['ground','ledge','bridge'].includes(role) ? 'terrain' : 'props', role, src: `/assets/islands/vulcao/player-kit/${image}.png`, w, h, hitbox: { x: 0, y: 0, w, h }, issues: [], modular, capPx: modular ? Math.round(w * 0.2) : 0, surfaceInset: 0, lip: modular ? 0.1 : 0 });
 }
 emit('catalog.json', JSON.stringify(islandCatalog, null, 2));
 

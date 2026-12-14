@@ -52,6 +52,13 @@ describe('salto e controles', () => {
     const e = make(); run(e, 0.3); e.setControl('right', true); run(e, 0.02); expect(e.p.vx).toBeGreaterThan(0); expect(e.p.vx).toBeLessThan(200);
     run(e, 1); expect(e.p.vx).toBeLessThanOrEqual(440); e.setControl('right', false); run(e, 0.5); expect(e.p.vx).toBe(0);
   });
+  it('mantém o Crisoman voltado para o sentido em que ainda está se deslocando ao inverter os controles', () => {
+    const e = make(); run(e, 0.3); e.setControl('right', true); run(e, 0.4);
+    expect(e.p.facing).toBe(1); expect(e.p.vx).toBeGreaterThan(0);
+    e.setControl('right', false); e.setControl('left', true); run(e, 0.04);
+    expect(e.p.vx).toBeGreaterThan(0); expect(e.p.facing).toBe(1);
+    run(e, 0.2); expect(e.p.vx).toBeLessThan(0); expect(e.p.facing).toBe(-1);
+  });
 });
 
 describe('animação x física', () => {
