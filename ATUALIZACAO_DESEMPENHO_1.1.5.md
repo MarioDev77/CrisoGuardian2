@@ -29,3 +29,6 @@ Filtros de brilho/cor do chefe (fases 2 e 3 da luta) e dos inimigos atingidos.
 ## 1.1.6.0
 - Sprites desenhados com suavização bilinear por quadro (na fase 15, em 150%, cerca de 26 ms para 15 ms no Chromium sem placa de vídeo).
 - Nova página /diagnostico.html: mede o FPS do PC, a resolução e a placa de vídeo usada.
+
+## 1.1.7.0
+- Corrigido: moedas e poderes voltaram a aparecer no mapa (só os resíduos estavam sendo desenhados).

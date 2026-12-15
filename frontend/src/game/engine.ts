@@ -917,7 +917,7 @@ export class Engine {
       if (q.taken || !vis(q.x, q.w)) continue; const bob = Math.sin(this.t * 3 + q.phase) * 5;
       const sc = q.type === 'coin' ? 0.62 : q.type === 'waste' ? 0.72 : 0.9;
       if (q.type !== 'coin') { const gy = this.groundBelow(q.x + q.w / 2, q.y + q.h); if (gy !== null) this.shadow(q.x + q.w / 2, gy, 17, 0.55, gy - (q.y + q.h + bob)); }
-      if (q.type === 'waste' && !a.drawRecyclingWaste?.(ctx, this.recyclingMission.spriteIndex, q.x + q.w / 2, q.y + q.h / 2 + bob, 52, 52)) a.draw(ctx, q.sprite, q.x + q.w / 2, q.y + q.h / 2 + bob, { scale: sc, anchor: 'center' });
+      if (!(q.type === 'waste' && a.drawRecyclingWaste?.(ctx, this.recyclingMission.spriteIndex, q.x + q.w / 2, q.y + q.h / 2 + bob, 52, 52))) a.draw(ctx, q.sprite, q.x + q.w / 2, q.y + q.h / 2 + bob, { scale: sc, anchor: 'center' });
     }
     for (const e of this.enemies) {
       if (!vis(e.x, e.w)) continue; const sp = ENEMIES[e.kind]; const name = this.enemyFrame(e);
